@@ -124,15 +124,14 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 <link href="data:," rel="icon"/>
+<link rel="stylesheet" href="../assets/navigation.css">
 </head>
 <body>
 <a class="skip-link" href="#top">Skip to content</a>
-<header class="nav">
-<div class="wide">
-<a class="brand" href="#top">Learning under fog of war</a>
-<ul><li><a href="#results">Main result</a></li><li><a href="#tells">Tells</a></li><li><a href="#sources">Sources</a></li><li><a href="../">Home</a></li></ul>
-</div>
-</header>
+<header class="site-bar"><div class="site-bar-inner">
+  <a class="site-name" href="../">Andrew Olvera</a>
+  <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
+</div></header>
 
 <main id="top">
 <div class="masthead wrap">
@@ -142,7 +141,6 @@
 <p class="affil">York College of Pennsylvania</p>
 <div class="buttons">
 <a class="btn" href="#results">Main result</a>
-<a class="btn" href="assets/microrts-report/data/index.html">Experiment records</a>
 <a class="btn" href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/tree/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f">Code</a>
 </div>
 </div>
@@ -184,14 +182,14 @@
 </figure>
 
 <figure class="tall">
-<div class="frame"><a href="assets/microrts-report/figures/critic-and-control.png"><img src="assets/microrts-report/figures/critic-and-control.png" width="1360" height="1379" alt="Full-state critics fit lower bootstrapped losses. No arm's pooled win count exceeds its initial count over five evaluations."/></a></div>
+<div class="frame"><img src="assets/microrts-report/figures/critic-and-control.png" width="1360" height="1379" alt="Full-state critics fit lower bootstrapped losses. No arm's pooled win count exceeds its initial count over five evaluations."/></div>
 </figure>
 
 <p class="prose">The value losses use each arm’s own evolving data and bootstrapped targets. They measure training fit and leave calibration and action ranking open. All 14 final wins came from seat 0 on the base map. The development panel had some outcome variation even with identical starting actor weights. Across all 128 final games, 19 reached the time limit and counted as neither wins nor losses.</p>
 <p class="prose">I also checked what the policies chose on 640 shared states from 64 held-out games. Across 1,335 actionable unit decisions per actor, movement fell from 40.4% at initialization to 31.2–34.7% across the four arms. These were intended commands scored on the same observations and masks. Their consequences in live games remain an open question.</p>
 
 <figure>
-<div class="frame"><a href="assets/microrts-report/figures/action-shift.png"><img src="assets/microrts-report/figures/action-shift.png" width="1360" height="695" loading="lazy" alt="Every arm chose movement less often and no action more often on the shared states. The dashed lines mark the initial actor."/></a></div>
+<div class="frame"><img src="assets/microrts-report/figures/action-shift.png" width="1360" height="695" loading="lazy" alt="Every arm chose movement less often and no action more often on the shared states. The dashed lines mark the initial actor."/></div>
 </figure>
 
 <p class="prose">A separate world-model qualification illustrates where aggregate prediction error can hide a problem. Mean absolute reward error was 0.400 over 4,944 labels and 7.446 on the 112 terminal labels. Those measurements come from a separate qualification panel and do not identify the cause of the policy results.</p>
@@ -205,7 +203,7 @@
 <p class="prose">In historical single-seed validation summaries, conditioning on the inferred belief reduced smooth-L1 loss in symlog coordinates from 0.1634 to 0.1537 at 32 steps and from 0.3236 to 0.3134 at 128 steps, compared with an independently trained state-only head. The one-step loss increased slightly. The comparison is modest, and the historical policy panels leave the value of belief conditioning for control unresolved.</p>
 
 <figure>
-<div class="frame"><a href="assets/microrts-report/figures/return-prediction.png"><img src="assets/microrts-report/figures/return-prediction.png" width="1360" height="669" loading="lazy" alt="The belief-conditioned head reduced validation loss by 5.9% at 32 steps and 3.1% at 128 steps. The 1-step loss increased by 1.4%."/></a></div>
+<div class="frame"><img src="assets/microrts-report/figures/return-prediction.png" width="1360" height="669" loading="lazy" alt="The belief-conditioned head reduced validation loss by 5.9% at 32 steps and 3.1% at 128 steps. The 1-step loss increased by 1.4%."/></div>
 </figure>
 
 <p class="archive"><a href="tells.html">Earlier Tells project page</a></p>
@@ -217,7 +215,7 @@
 <h2>Research software and evidence</h2>
 <p class="prose">The training stack pairs a vectorized Java simulator with GPU policy updates, supports cloned simulator branches for targeted checks, and tracks departures, arrivals, and episode endpoints separately. In a bounded matched benchmark at 128 learner pairs, returning only the structured fields consumed by the learner raised mean throughput from 229.5 to 239.3 real learner transitions per second across two repeats per setting. That measurement covers 80 ticks per repeat and excludes evaluation and checkpoint I/O.</p>
 <p class="prose">The next question is whether either source of additional information improves the ranking of actions at the same decision point. That requires comparing predictions with outcomes from matched simulator branches and then testing the selected policy across independent maps, both seats, and multiple training seeds.</p>
-<p class="links"><a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/tree/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f">Research repository and historical implementation</a><a href="assets/microrts-report/data/index.html">Experiment records and figure data</a></p>
+<p class="links"><a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/tree/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f">Research repository and historical implementation</a></p>
 </div>
 </section>
 </main>

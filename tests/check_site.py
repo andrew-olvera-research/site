@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 import json
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ['index.html', 'starscream/index.html', 'starscream/earlier-study.html', 'microrts/index.html', 'microrts/tells.html', 'microrts/assets/microrts-report/data/index.html', 'token-level-rewards/index.html', 'flowdreamer-microrts/index.html']
+PAGES = ['index.html', 'world-modeling/index.html', 'starscream-optimal/index.html', 'decentralized-teaming/index.html', 'starscream/index.html', 'starscream/earlier-study.html', 'microrts/index.html', 'microrts/tells.html', 'microrts/assets/microrts-report/data/index.html', 'token-level-rewards/index.html', 'flowdreamer-microrts/index.html']
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
@@ -65,26 +65,41 @@ geometry=json.loads((ROOT/'starscream/assets/data/course-geometry.json').read_te
 assert [geometry['sets'][x]['courses'] for x in ['pretrain65','eval100','eval60']]==[65,100,60]
 assert geometry['sets']['eval100']['transitions']==929
 if errors: raise SystemExit('\n'.join(errors))
-# Current Starscream page: Oct 29 held-out evaluation, flights and JEPA ablation.
-current=(ROOT/'starscream/index.html').read_text(encoding='utf-8')
-assert '<title>Starscream</title>' in current and '<h1 class="title">Starscream' in current
-for phrase in ['Preprint coming soon', 'id="architecture"', 'id="methodology"', 'id="evaluation"', 'id="results"', 'corpus-chart', 'jepa-chart', '309 of 360', '69 of 180', '58 of 180']:
-    assert phrase in current, phrase
-res=json.loads((ROOT/'starscream/assets/results/results-2026-10-29.json').read_text())
-assert len(res['courses'])==80 and [sum(c['band']==b for c in res['courses']) for b in ['id','near','outer']]==[40,20,20]
-for b,(clean,attempts) in {'id':(309,360),'near':(69,180),'outer':(58,180)}.items():
-    assert sum(c['clean'] for c in res['courses'] if c['band']==b)==clean==res['bands']['full_val'][b]['clean']
-    assert res['bands']['full_val'][b]['attempts']==attempts
-assert sum(len(res['jepa'][b]['per_course']) for b in res['jepa'])==51
-for f in res['flights']:
-    assert f'assets/flights/{f["id"]}.mp4' in current and (ROOT/'starscream/assets/flights'/f'{f["id"]}.mp4').exists()
-assert '/workspace/' not in (ROOT/'starscream/assets/results/results-2026-10-29.json').read_text()
+# Publication playback pairs all four checkpoints on the same recorded trial.
+pub = ROOT/'starscream/assets/publication'
+current = pages['starscream/index.html']
+assert {'course', 'play', 'timeline', 'left-flight', 'right-flight'} <= set(current.ids)
+assert not any(urlsplit(link).path.endswith(('.json', '.csv', '.npz')) for link in current.links)
+courses = {p.name for p in pub.iterdir() if p.is_dir()}
+assert courses == {'id-019','id-036','near-016','near-018','outer-002','outer-014'}
+for course in courses:
+    flights = [json.loads(path.read_bytes()) for path in (pub/course).glob('*.json')]
+    assert {f['policy'] for f in flights} == {'full-transformer','full-mlp','scratch-transformer','scratch-mlp'}
+    assert len({(f['track_sha256'], f['episode']['action_noise_identity']) for f in flights}) == 1
+    for f in flights:
+        t, e = f['trajectory'], f['episode']
+        assert len(t['pos']) == len(t['quat']) == len(t['passed'])
+        assert abs((len(t['pos'])-1)*t['dt']-e['seconds']) < 1e-6
+        assert t['passed'][-1] == e['gates']
+# Split-S uses a gate-to-gate lap clock distinct from time since reset.
+optimal = ROOT/'starscream-optimal'
+available = {path.stem for path in (optimal/'flights').glob('*.json')}
+assert available == {'scratch','pretrained-d-recent','pretrained-green','pretrained-d-frozen','pretrained-e'}
+for name in available:
+    flight = json.loads((optimal/'flights'/f'{name}.json').read_bytes())
+    e, t = flight['episode'], flight['trajectory']
+    assert len(t['pos']) == len(t['quat']) == len(t['passed'])
+    assert abs((len(t['pos'])-1)*t['dt'] - e['seconds']) < 1e-6
+    assert abs(e['gate_times'][-1] - e['gate_times'][0] - e['lap_seconds']) < 1e-6
+    assert t['passed'][-1] == len(e['gate_times']) == 8
+    assert e['clean'] and e['lane'] == 0 and flight['policy'] == name
 assert (ROOT/'Andrew_Olvera_CV.tex').exists()
 # MicroRTS report: headline table and homepage card match the bundled records.
 report=(ROOT/'microrts/index.html').read_text(encoding='utf-8')
 home=(ROOT/'index.html').read_text(encoding='utf-8')
 assert '<title>Learning under fog of war | Andrew Olvera</title>' in report and '<h1 class="title">Learning under fog of war</h1>' in report
-assert '<span class="name">Learning under fog of war</span>' in home and 'MicroRTS research report' in home
+assert 'World modeling in MicroRTS' in home and 'href="world-modeling/"' in home
+assert all(section in pages['index.html'].ids for section in ['publications','ongoing','reports'])
 for hook in ['method','results','tells','sources']: assert hook in pages['microrts/index.html'].ids, hook
 assert 'Archived project page' in (ROOT/'microrts/tells.html').read_text(encoding='utf-8')
 MR=ROOT/'microrts/assets/microrts-report/data'

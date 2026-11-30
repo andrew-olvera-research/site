@@ -27,8 +27,6 @@
     font: '13px Inter, system-ui, sans-serif',
   };
   const DRONE_ARM = 0.45;   // drawn arm length (m); exaggerated so the glyph reads at course scale
-  const HOLD_END = 1.2;     // seconds to hold the finished trail before looping
-  const IDLE_SPIN = 0.06;   // rad/s auto-orbit until the viewer takes control
   const RATES = [1, 2, 0.5];
 
   // ---------- math ----------
@@ -64,42 +62,46 @@
   }
 
   class Scene3D {
-    constructor(el, { still = false } = {}) {
+    constructor(el, { still = false, sharedClock = false, trailColor = STYLE.trail } = {}) {
       this.el = el;
       this.still = still;
+      this.sharedClock = sharedClock;
+      this.trailColor = trailColor;
       this.t = 0;
       this.rate = 1;
-      this.playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.playing = false;
       this.touched = window.matchMedia('(prefers-reduced-motion: reduce)').matches;  // stop idle spin once the viewer interacts
       this.visible = false;
       this.build();
-      if (!still) this.bind();
+      if (!still && !sharedClock) this.bind();
       new ResizeObserver(() => this.resize()).observe(this.canvas);
+      if (sharedClock) { this.resize(); return; }
       new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.dirty = true; },
         { threshold: 0.05 }).observe(this.el);
       this.resize();
       requestAnimationFrame(this.frame.bind(this));
     }
 
-    load(data) {
+    load(data, framingPositions = data.trajectory.pos) {
       this.data = data;
       this.traj = data.trajectory;
       this.T = (this.traj.pos.length - 1) * this.traj.dt;
       this.gates = data.gates.map(g => ({ corners: gateCorners(g), mark: !!g.mark }));
 
       // bounds -> orbit target + default distance
-      const pts = [...this.traj.pos, ...this.gates.flatMap(g => g.corners)];
+      const pts = [...framingPositions, ...this.gates.flatMap(g => g.corners)];
       const lo = [0, 1, 2].map(i => Math.min(...pts.map(p => p[i])));
       const hi = [0, 1, 2].map(i => Math.max(...pts.map(p => p[i])));
       this.center = lo.map((v, i) => (v + hi[i]) / 2);
       this.radius = Math.hypot(...sub(hi, lo)) / 2;
       this.ground = Math.min(0, lo[2]);
+      if (this.sharedClock) this.framingPoints = pts;
       this.home = { az: -2.2, el: this.still ? 0.75 : 0.62, dist: this.radius * (this.still ? 2.0 : 2.2), target: this.center.slice() };
       this.resetView();
       this.t = this.still ? this.T : 0;
-      if (!this.still) {
+      if (!this.still && !this.sharedClock) {
         this.canvas.setAttribute('aria-label', `${data.name}: interactive 3D view. Drag to orbit.`);
-        this.playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; this.syncBtn();
+        this.playing = false; this.syncBtn();
       }
       this.dirty = true;
       return this;
@@ -115,7 +117,7 @@
       this.canvas = document.createElement('canvas');
       this.ctx = this.canvas.getContext('2d');
       this.el.append(this.canvas);
-      if (this.still) return;
+      if (this.still || this.sharedClock) return;
 
       this.canvas.tabIndex = 0;
       const bar = document.createElement('div');
@@ -219,6 +221,7 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.focal = Math.min(this.w, this.h * 1.6) * 0.9;
       this.dirty = true;
+      if (this.sharedClock && this.data) { this.fitSharedView(); this.draw(); }
     }
 
     // ---------- camera ----------
@@ -231,6 +234,20 @@
       const right = unit(cross(fwd, [0, 0, 1]));
       const up = cross(right, fwd);
       return { eye, fwd, right, up };
+    }
+
+    fitSharedView() {
+      // Fit the same course and all its recorded paths in both viewports.
+      const { fwd, right, up } = this.basis();
+      const halfWidth = this.w * 0.44, halfHeight = this.h * 0.42;
+      let distance = 1;
+      for (const point of this.framingPoints) {
+        const offset = sub(point, this.view.target);
+        const margin = this.focal * Math.max(Math.abs(dot(offset, right)) / halfWidth,
+                                             Math.abs(dot(offset, up)) / halfHeight);
+        distance = Math.max(distance, margin - dot(offset, fwd));
+      }
+      this.view.dist = distance;
     }
 
     project(p) {
@@ -258,7 +275,7 @@
     // ---------- state at time t ----------
     sample(t) {
       const { pos, quat, dt } = this.traj;
-      const x = Math.min(t / dt, pos.length - 1), i = Math.floor(x), f = x - i;
+      const x = Math.max(0, Math.min(t / dt, pos.length - 1)), i = Math.floor(x), f = x - i;
       const j = Math.min(i + 1, pos.length - 1);
       return { i, pos: lerp(pos[i], pos[j], f), quat: qslerp(quat[i], quat[j], f) };
     }
@@ -283,17 +300,20 @@
       const pos = this.traj.pos;
       const trail = [...pos.slice(0, s.i + 1), s.pos];
 
+      if (this.sharedClock) this.polyline(pos, "#c9d4dc", 1);
+
       // ground shadow of the trail: cheap depth cue
       this.polyline(trail.map(p => [p[0], p[1], g]), STYLE.shadow, still ? 1 : 1.4);
 
       for (const gate of this.gates) this.polyline(gate.corners, gate.mark ? STYLE.mark : STYLE.gate, still ? 1 : 1.3, true);
-      this.polyline(trail, STYLE.trail, still ? 1.2 : 1.8);
+      this.polyline(trail, this.trailColor, still ? 1.2 : 1.8);
       for (const [a, b] of this.traj.highlight || []) {
         if (a > s.i) continue;
         this.polyline([...pos.slice(a, Math.min(b, s.i) + 1), ...(b > s.i ? [s.pos] : [])], STYLE.mark, still ? 1.6 : 2.2);
       }
       if (still) return;
       this.drawDrone(s);
+      if (this.sharedClock) return;
 
       ctx.fillStyle = STYLE.ink; ctx.font = STYLE.font; ctx.textBaseline = 'top';
       ctx.fillText(this.data.name, 14, 12);
@@ -333,17 +353,16 @@
     }
 
     frame(now) {
-      const dt = this.last ? Math.min((now - this.last) / 1000, 0.1) : 0;
+      const dt = this.last ? Math.max(0, Math.min((now - this.last) / 1000, 0.1)) : 0;
       this.last = now;
       if (this.visible && this.data && this.w) {
         if (!this.still) {
           if (this.playing) {
-            this.t += dt * this.rate;
-            if (this.t > this.T + HOLD_END) this.t = 0;
+            this.t = Math.min(this.T, this.t + dt * this.rate);
+            if (this.t >= this.T) { this.playing = false; this.syncBtn(); }
             this.scrub.value = Math.round(Math.min(this.t / this.T, 1) * 1000);
             this.dirty = true;
           }
-          if (!this.touched) { this.view.az += IDLE_SPIN * dt; this.dirty = true; }
         }
         if (this.dirty) { this.draw(); this.dirty = false; }
       }

@@ -1,0 +1,73 @@
+.benchmark, .position {
+  margin: 1.5rem 0;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  background: var(--wash);
+}
+.paper-section .benchmark h3, .paper-section .boards h3 {
+  margin: 0 0 .75rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .93rem;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  padding: .6rem .4rem;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+th:first-child { padding-left: 0; }
+thead th {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+tbody th { font-weight: 500; }
+.sweep th:first-child { width: 29%; }
+.sweep td { white-space: nowrap; }
+.bar {
+  display: inline-block;
+  vertical-align: middle;
+  height: .64rem;
+  width: calc((100% - 8ch) * var(--fraction));
+  margin-right: .6rem;
+  background: var(--blue);
+}
+figcaption { margin-top: .95rem; }
+.boards {
+  display: grid;
+  gap: clamp(.65rem, 2.6vw, 2rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.boards img { display: block; width: 100%; height: auto; }
+.paper-section .boards h3 { font-size: clamp(1.02rem, 2vw, 1.35rem); }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .8rem;
+}
+.legend li { display: flex; align-items: center; gap: .45rem; }
+.legend i { display: inline-block; width: .75rem; height: .75rem; }
+.own { border-radius: 50%; background: #205b89; }
+.opponent { background: #9a4c35; clip-path: polygon(50% 0,100% 100%,0 100%); }
+.resource { background: #607a42; }
+.legend .resource { width: .6rem; height: .6rem; transform: rotate(45deg); }
+.fog { background: repeating-linear-gradient(135deg,#bac9d1 0 3px,#aebfc9 3px 4px); }
+.results { margin: 1.4rem 0 .45rem; }
+.results caption {
+  text-align: left;
+  font: 600 1.25rem/1.3 var(--serif);
+  letter-spacing: -.02em;
+  color: var(--ink);
+  padding-bottom: .5rem;
+}
+.results :is(td,th):not(:first-child) { text-align: right; }
+@media (max-width: 480px) {
+  .results, .sweep { font-size: .85rem; }
+  .legend { gap: .2rem .75rem; }
+}

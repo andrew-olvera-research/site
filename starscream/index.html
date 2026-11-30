@@ -1,562 +1,73 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Starscream</title>
-<meta content="Starscream, Andrew Olvera: drone racing with a world-model-pretrained planner that chooses a 64-D motion latent for a pretrained, frozen feedback controller. Preprint coming soon." name="description"/>
-<meta content="Andrew Olvera" name="author"/>
-<link href="https://andrew-olvera-research.github.io/site/starscream/" rel="canonical"/>
-<meta content="Starscream: motion planning over a pretrained flight controller" property="og:title"/>
-<meta content="Andrew Olvera. Preprint coming soon." property="og:description"/>
-<meta content="https://andrew-olvera-research.github.io/site/starscream/assets/flights/id-022-poster.jpg" property="og:image"/>
-<meta content="article" property="og:type"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
-<style>
-  :root {
-    --bg: #ffffff;
-    --bg-2: #f6f7f9;
-    --ink: #1a1d23;
-    --ink-2: #3b414b;
-    --muted: #58616f;
-    --line: #e5e7eb;
-    --line-2: #d1d5db;
-    --accent: #1f5a96;      /* trajectory blue in the clips; also "trained" */
-    --accent-bg: #eef3fa;
-    --frozen: #6b7280;
-    --frozen-bg: #f3f4f6;
-    --priv: #c8641e;        /* training-only information */
-    --priv-bg: #fdf3ea;
-    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --wrap: 880px;
-    --wide: 1080px;
-    color-scheme: light;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
-  body {
-    background: var(--bg); color: var(--ink); font-family: var(--sans);
-    font-size: 16.5px; line-height: 1.7; -webkit-font-smoothing: antialiased;
-  }
-  img, video { max-width: 100%; display: block; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .wrap { width: min(var(--wrap), 100% - 32px); margin-inline: auto; }
-  .wide { width: min(var(--wide), 100% - 32px); margin-inline: auto; }
-  .skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; background: #fff; padding: 10px 16px; }
-  .skip-link:focus { top: 8px; }
-
-  /* ---------- NAV ---------- */
-  .nav {
-    position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.94);
-    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
-  }
-  .nav .wide { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
-  .brand { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--ink); }
-  .brand:hover { text-decoration: none; }
-  .nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  .nav ul a { font-size: 14px; color: var(--muted); }
-  .nav ul a:hover { color: var(--ink); text-decoration: none; }
-  @media (max-width: 640px) { .nav ul li.opt { display: none; } .nav ul { gap: 4px 14px; } }
-
-  /* ---------- TITLE BLOCK ---------- */
-  .masthead { text-align: center; padding: 64px 0 34px; }
-  .venue { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
-  h1.title {
-    font-family: var(--serif); font-weight: 700; font-size: clamp(36px, 6vw, 54px);
-    line-height: 1.1; letter-spacing: -.01em;
-  }
-  h1.title .sub { display: block; font-weight: 400; font-size: .5em; color: var(--ink-2); margin: 14px auto 0; letter-spacing: 0; max-width: 30ch; line-height: 1.3; }
-  .authors { margin-top: 24px; font-size: 18px; }
-  .authors a { color: var(--ink); border-bottom: 1px solid var(--line-2); }
-  .authors a:hover { text-decoration: none; border-color: var(--accent); }
-  .affil { margin-top: 4px; font-size: 15px; color: var(--muted); }
-  .buttons { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
-    padding: 7px 16px; border-radius: 999px; color: var(--ink); border: 1px solid var(--line-2);
-  }
-  .btn:hover { text-decoration: none; border-color: var(--ink); }
-  .btn.soon { color: var(--muted); border-style: dashed; }
-
-  /* ---------- HERO ---------- */
-  .teaser { margin-top: 8px; }
-  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
-  .frame video { width: 100%; aspect-ratio: 720 / 406; object-fit: contain; background: #fff; }
-  figcaption { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--muted); }
-  figcaption b { color: var(--ink); font-weight: 600; }
-  .teaser figcaption { text-align: center; }
-
-  .band { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 34px;
-          border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .band > div { padding: 20px 18px 18px; }
-  .band > div + div { border-left: 1px solid var(--line); }
-  .band b { display: block; font-family: var(--mono); font-size: clamp(24px, 3.2vw, 31px); font-weight: 600;
-            letter-spacing: -.03em; line-height: 1.1; color: var(--accent); }
-  .band span { display: block; font-size: 13.5px; color: var(--ink-2); margin-top: 7px; line-height: 1.45; }
-  @media (max-width: 760px) {
-    .band { grid-template-columns: 1fr 1fr; }
-    .band > div:nth-child(3) { border-left: 0; }
-    .band > div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  }
-
-  /* ---------- SECTIONS ---------- */
-  section.block { padding: 60px 0; }
-  section.block + section.block { border-top: 1px solid var(--line); }
-  section.shade { background: var(--bg-2); }
-  h2 {
-    font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 3.4vw, 32px);
-    line-height: 1.25; margin-bottom: 20px; text-align: center;
-  }
-  h3 { font-family: var(--serif); font-weight: 600; font-size: 20px; margin: 40px 0 10px; }
-  .kicker { text-align: center; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-  p + p { margin-top: 14px; }
-  .prose { color: var(--ink-2); }
-  .abstract { max-width: 68ch; margin-inline: auto; color: var(--ink-2); }
-  .note {
-    border-left: 3px solid var(--accent); background: var(--bg-2); padding: 14px 18px; margin: 26px auto 0;
-    font-size: 15px; color: var(--ink-2); border-radius: 0 6px 6px 0; max-width: 68ch;
-  }
-  .note b { color: var(--ink); }
-  .small { font-size: 13.5px; color: var(--muted); margin-top: 12px; }
-
-  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 34px; }
-  .cols-3 article { border-top: 2px solid var(--line-2); padding-top: 14px; }
-  .cols-3 h4 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 6px; }
-  .cols-3 p { font-size: 15px; color: var(--ink-2); }
-  .cols-3 .dim { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 600; margin-left: 6px; }
-  @media (max-width: 820px) { .cols-3 { grid-template-columns: 1fr; gap: 18px; } }
-
-  /* ---------- DIAGRAMS ---------- */
-  .dg { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: clamp(14px, 2.4vw, 26px); margin-top: 30px; }
-  .dg-scroll { overflow-x: auto; }
-  .dg svg { display: block; width: 100%; height: auto; min-width: 760px; }
-  .dg svg text { font-family: var(--sans); fill: var(--ink-2); }
-  .dg svg .t { font-size: 15px; font-weight: 600; fill: var(--ink); }
-  .dg svg .s { font-size: 12.5px; fill: var(--muted); }
-  .dg svg .m { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
-  .dg svg .cap { font-size: 11.5px; font-weight: 600; letter-spacing: .1em; }
-  .dg svg .w { fill: #fff; }
-  .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 16px; font-size: 13px; color: var(--muted); }
-  .key i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; border: 1.5px solid; }
-  .key .k-tr { border-color: var(--accent); background: var(--accent-bg); }
-  .key .k-fr { border-color: var(--frozen); background: var(--frozen-bg); }
-  .key .k-pr { border-color: var(--priv); background: var(--priv-bg); border-style: dashed; }
-  .dg-hint { display: none; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
-  @media (max-width: 800px) { .dg-hint { display: block; } }
-
-  /* training matrix */
-  table.stages { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-  table.stages th, table.stages td { padding: 10px 8px; vertical-align: middle; text-align: center; }
-  table.stages thead th { vertical-align: bottom; border-bottom: 1px solid var(--line-2); padding-bottom: 14px; font-weight: 400; }
-  table.stages thead th u { text-decoration: none; display: inline-grid; place-items: center; width: 24px; height: 24px;
-    border-radius: 50%; border: 1px solid var(--line-2); font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  table.stages thead th b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-top: 8px; }
-  table.stages thead th small { display: block; font-size: 12px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
-  table.stages tbody th { text-align: left; font-weight: 600; color: var(--ink); white-space: nowrap; padding-left: 0; }
-  table.stages tbody th small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
-  table.stages tbody tr + tr > * { border-top: 1px solid var(--line); }
-  table.stages tr.obj td, table.stages tr.obj th { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; vertical-align: top; padding-top: 14px; }
-  table.stages tr.obj th { color: var(--ink); font-size: 14px; }
-  .pill { display: inline-block; min-width: 76px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; border: 1.5px solid; }
-  .pill.tr { color: #fff; background: var(--accent); border-color: var(--accent); }
-  .pill.fr { color: var(--frozen); background: var(--frozen-bg); border-color: #b9bec6; }
-  .pill.tg { color: #9a4a12; background: var(--priv-bg); border-color: var(--priv); border-style: dashed; }
-  .pill.na { border-color: transparent; color: #b9bec6; min-width: 0; }
-
-  /* stage notes */
-  ol.flow { list-style: none; margin-top: 34px; border-top: 1px solid var(--line); }
-  ol.flow li { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 8px 30px; padding: 22px 0; border-bottom: 1px solid var(--line); }
-  .st-h { display: flex; gap: 13px; align-items: flex-start; }
-  .st-h u { text-decoration: none; font-family: var(--mono); font-size: 12px; color: var(--muted);
-            border: 1px solid var(--line-2); border-radius: 50%; width: 24px; height: 24px;
-            display: inline-grid; place-items: center; flex: none; margin-top: 2px; }
-  .st-h b { display: block; font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.35; font-family: var(--serif); }
-  ol.flow p { font-size: 15.5px; color: var(--ink-2); }
-  @media (max-width: 760px) { ol.flow li { grid-template-columns: 1fr; } }
-
-  dl.specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; margin-top: 26px; }
-  dl.specs div { padding: 11px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-  dl.specs dt { font-size: 14px; color: var(--muted); }
-  dl.specs dd { font-family: var(--mono); font-size: 13px; color: var(--ink); text-align: right; }
-  @media (max-width: 700px) { dl.specs { grid-template-columns: 1fr; } }
-
-  /* ---------- FLIGHTS ---------- */
-  .scene3d { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
-  .scene3d canvas { display: block; width: 100%; aspect-ratio: 16 / 8.5; cursor: grab; touch-action: none; outline: none; }
-  .scene3d canvas:active { cursor: grabbing; }
-  .scene3d-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 13px; }
-  .scene3d-bar button {
-    font: inherit; color: var(--ink); background: none; border: 1px solid var(--line-2);
-    border-radius: 999px; padding: 2px 12px; cursor: pointer; min-width: 44px;
-  }
-  .scene3d-bar button:hover { border-color: var(--ink); }
-  .scene3d-bar input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
-  @media (max-width: 520px) { .scene3d-bar button:last-child { display: none; } .scene3d canvas { aspect-ratio: 4 / 3; } }
-  .viewer-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; margin-top: 10px; font-size: 14px; color: var(--muted); }
-  .viewer-cap b { color: var(--ink); font-weight: 600; }
-  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 14px; margin-top: 22px; }
-  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .tile { min-width: 0; }
-  .tile button { font: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); display: block; width: 100%; }
-  .tile img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
-  .tile button:hover img { border-color: var(--line-2); }
-  .tile button[aria-pressed=true] img { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .tile b { display: block; font-size: 14px; font-weight: 600; margin-top: 8px; line-height: 1.35; }
-  .tile span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-  .tile .dl { font-size: 12px; margin-top: 3px; display: flex; gap: 12px; }
-  #replay-status { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 1em; }
-
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
-  @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
-  .pair .frame video { aspect-ratio: 720 / 406; }
-  .pair figcaption { margin-top: 10px; }
-  .pair figcaption .ct { font-family: var(--mono); color: var(--ink); }
-
-  /* ---------- STATUS / RECORD ---------- */
-  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
-  @media (max-width: 760px) { .cols-2 { grid-template-columns: 1fr; } }
-  .cols-2 h4 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 8px; }
-  ul.list { padding-left: 1.15em; color: var(--ink-2); font-size: 15.5px; }
-  ul.list li + li { margin-top: 7px; }
-
-  ol.log { list-style: none; margin-top: 26px; border-left: 2px solid var(--line-2); padding-left: 0; }
-  ol.log li { position: relative; padding: 0 0 20px 26px; }
-  ol.log li::before { content: ""; position: absolute; left: -7px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--line-2); }
-  ol.log li.now::before { background: var(--accent); border-color: var(--accent); }
-  ol.log time { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
-  ol.log b { color: var(--ink); font-weight: 600; }
-  ol.log p { font-size: 15px; color: var(--ink-2); margin-top: 2px; }
-
-  table.then-now { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 18px; }
-  table.then-now th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line-2); }
-  table.then-now td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
-  table.then-now td:first-child { color: var(--muted); width: 22%; }
-  table.then-now td:last-child { color: var(--ink); }
-  .scroll-x { overflow-x: auto; }
-
-  .prov { margin-top: 28px; font-size: 14.5px; color: var(--ink-2); }
-  .prov code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; color: var(--ink); }
-  .links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 14px; }
-  .soon-line { margin-top: 34px; text-align: center; font-family: var(--serif); font-size: 22px; color: var(--accent); }
-
-  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--muted); }
-  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  footer a { color: var(--muted); }
-
-  @media (max-width: 600px) { .masthead { padding-top: 44px; } section.block { padding: 44px 0; } }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-  /* ---------- EVALUATION / RESULTS ---------- */
-  .bands-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
-  .bands-3 article { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; background: #fff; }
-  .bands-3 b { display: block; font-family: var(--serif); font-size: 18px; font-weight: 600; }
-  .bands-3 .d { display: block; font-family: var(--mono); font-size: 13px; color: var(--accent); margin-top: 2px; }
-  .bands-3 p { font-size: 14.5px; color: var(--ink-2); margin-top: 8px; }
-  @media (max-width: 760px) { .bands-3 { grid-template-columns: 1fr; } }
-  .tiles-3 { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 26px; }
-  .tiles-3 > div { padding: 18px 18px 16px; }
-  .tiles-3 > div + div { border-left: 1px solid var(--line); }
-  .tiles-3 small { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .tiles-3 b { display: block; font-family: var(--mono); font-size: clamp(26px, 3.4vw, 32px); font-weight: 600; color: var(--accent); letter-spacing: -.03em; line-height: 1.2; margin-top: 4px; }
-  .tiles-3 span { display: block; font-size: 13.5px; color: var(--ink-2); margin-top: 4px; }
-  @media (max-width: 600px) { .tiles-3 { grid-template-columns: 1fr; } .tiles-3 > div + div { border-left: 0; border-top: 1px solid var(--line); } }
-  .chart { position: relative; margin-top: 26px; }
-  .chart svg { display: block; font-family: var(--sans); }
-  .chart .dot { cursor: pointer; outline: none; }
-  .chart .dot:hover, .chart .dot:focus { stroke: var(--ink); }
-  .chart figcaption { margin-top: 8px; }
-  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 9px;
-         font-size: 12.5px; line-height: 1.45; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); white-space: nowrap; display: none; z-index: 5; }
-  .teaser video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #f6f8fa; display: block; }
-  .flight-view { margin-top: 26px; }
-  .flight-view .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  @media (max-width: 900px) { .flight-view .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .tile .tile-h { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .tile .tile-h b { margin: 0; }
-  .tile .chip { font-size: 10px; padding: 0 6px; line-height: 1.7; }
-  .chip { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); }
-  .chip.near { border-color: #9db4cf; color: #2c5d8f; background: #f1f5fa; }
-  .chip.outer { border-color: var(--accent); color: #fff; background: var(--accent); }
-  .foot { font-size: 13.5px; color: var(--muted); margin-top: 22px; }
-</style>
-<link href="data:," rel="icon"/>
-</head>
-<body>
-<a class="skip-link" href="#top">Skip to content</a>
-<header class="nav">
-<div class="wide">
-<a class="brand" href="#top">Starscream</a>
-<ul><li><a href="#architecture">Architecture</a></li><li class="opt"><a href="#methodology">Methodology</a></li><li><a href="#evaluation">Evaluation</a></li><li><a href="#results">Results</a></li><li><a href="../">Home</a></li></ul>
-</div>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starscream | Separating Motion Planning and Execution in Quadrotor Racing</title>
+<meta name="description" content="Separating motion planning and execution in quadrotor racing. Read the paper and compare four learned policies on six simulated courses.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/portfolio.css"><link rel="stylesheet" href="publication.css">
+<link rel="stylesheet" href="../assets/navigation.css">
+</head><body>
+<a class="skip" href="#top">Skip to content</a>
+<header class="site-bar"><div class="site-bar-inner">
+  <a class="site-name" href="../">Andrew Olvera</a>
+  <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
+</div></header>
+<main class="wrap paper" id="top">
+<header class="paper-hero">
+  <div><p class="kicker">Research publication</p>
+  <h1>Starscream<span class="subtitle">Separating Motion Planning and Execution in Quadrotor Racing</span></h1>
+  <p class="byline">Andrew Olvera <span>·</span> Independent Researcher</p>
+  <div class="paper-links"><a href="assets/publication/starscream.pdf">Read the paper (PDF)</a><a href="#compare">Flight comparisons</a></div></div>
+<figure class="hero-film"><div class="film-frame"><video controls playsinline muted preload="metadata" poster="assets/publication/outer-014-poster.webp" aria-label="Simulated flight of the pretrained Transformer on the outer hairpin course"><source src="assets/publication/outer-014.mp4" type="video/mp4"></video><button id="play-film" type="button" hidden>Play flight</button></div><figcaption><b>Simulated flight · Outer hairpin</b><span>Pretrained Transformer · 6.93 s</span></figcaption></figure>
 </header>
-
-<main id="top">
-<div class="masthead wrap">
-<div class="venue">Preprint coming soon · Updated October 29, 2026</div>
-<h1 class="title">Starscream</h1>
-<p class="authors"><a href="../">Andrew Olvera</a></p>
-<p class="affil">York College of Pennsylvania</p>
-<div class="buttons">
-<a class="btn" href="#architecture">Architecture</a>
-<a class="btn" href="#methodology">Methodology</a>
-<a class="btn" href="#evaluation">Evaluation</a>
-<a class="btn" href="#flights">Flights</a>
-</div>
-</div>
-
-<figure class="teaser wide">
-<div class="frame"><video controls loop muted playsinline preload="metadata" data-inview poster="assets/flights/id-022-poster.jpg" aria-label="Lap on held-out course ID-022"><source src="assets/flights/id-022.mp4" type="video/mp4"/><a href="assets/flights/id-022.mp4">Download the flight video</a></video></div>
-<figcaption><b>ID-022</b>, a new figure-eight course the policy never trained on: 8 gates in a 3.75 s lap, clean on all 9 trials. Simulated, real-time playback.</figcaption>
-</figure>
-
-<div class="band wrap">
-<div><b>86%</b><span>clean laps on 40 new in-distribution courses</span></div>
-<div><b>40 m/s</b><span>peak speed on a held-out course</span></div>
-<div><b>15%</b><span>faster laps from JEPA alignment</span></div>
-<div><b>349K</b><span>parameters in the whole policy</span></div>
-</div>
-
-<div class="wrap" style="margin-top:40px">
-<p class="abstract">Starscream is a learned policy for agile drone racing that separates deciding where to go from working out how to fly there. A pretrained, frozen feedback controller executes maneuvers described by a 64-dimensional motion latent. A planner with a world-model-pretrained backbone chooses that latent 130 times a second, and racing reinforcement learning trains only the planner. The goal is one policy that flies broad geometric layouts, each demanding very different maneuvers.</p>
-</div>
-
-<section class="block" id="architecture" style="border-top:0">
-<div class="wrap">
-<h2>Architecture</h2>
-<h3 style="margin-top:8px">Why split planning from control</h3>
-<p class="prose">Earlier versions of Starscream learned the whole policy with DAgger from an MPCC expert: the learner flies, and the expert labels the states the learner actually reaches. That generalizes remarkably well, because labels on learner-reached states cover the off-nominal situations a policy only meets after its own mistakes. The price is the expert. Every visited state needs a fresh MPCC solve, so a consistently fast solver in the loop makes infrastructure cost and training time extreme, and extensive RL is still needed afterward. One network pushed to learn fast and generalize broadly also pulls its representation in two directions at once.</p>
-<p class="prose">Starscream splits the problem along that line instead.</p>
-<div class="cols-3" style="margin-top:22px">
-<article><h4>The controller generalizes over motion</h4><p>It learns once, from successful MPCC flights, to turn a motion latent into collective thrust and body rates across the modes of expert flight. Then it is frozen.</p></article>
-<article><h4>The planner generalizes over courses</h4><p>Choosing the next maneuver across a distribution of layouts is a much easier problem than learning to fly and plan at the same time.</p></article>
-<article><h4>RL searches maneuvers, not commands</h4><p>Reinforcement learning explores maneuvers the controller already knows how to fly, from a backbone that already models the vehicle's physics.</p></article>
-</div>
-<h3>The control loop</h3>
-<p class="prose">The planner turns the current observation into a motion latent <i>z</i>. The controller receives the same observation along with <i>z</i> and outputs the command. During controller pretraining, <i>z</i> came from an encoder that could see the expert's next 0.4 s of motion. The planner learns to produce that code from the present observation alone.</p>
-</div>
-<figure class="dg wide">
-<p class="dg-hint">Scroll sideways to see the full diagram →</p>
-<div class="dg-scroll" role="region" aria-label="Architecture diagram" tabindex="0">
-<svg viewBox="0 0 1000 452" role="img" aria-labelledby="arch-t arch-d">
-<title id="arch-t">Starscream architecture at run time</title>
-<desc id="arch-d">The current observation (vehicle state, previous command and the next two gates, 49 values) enters the planner: a transformer backbone pretrained as a world model, followed by an MLP projector that outputs a 64-dimensional motion latent z. A frozen feedback controller takes the observation together with z and outputs collective thrust and body rates to the simulated quadrotor at 130 Hz. During training only, a motion encoder that sees the expert's future motion produced the latent the planner learns to match.</desc>
-<defs>
-<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/></marker>
-<marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c8641e"/></marker>
-</defs>
-
-<!-- observation bypass to controller -->
-<path d="M115 150 V40 H900 V178" fill="none" stroke="#9aa1ab" stroke-width="1.5" marker-end="url(#ah)"/>
-<text class="s" x="420" y="31" text-anchor="middle">the controller also reads the current observation</text>
-
-<!-- observation -->
-<rect x="20" y="150" width="190" height="180" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/>
-<text class="t" x="36" y="176">Observation</text>
-<text class="s" x="36" y="194">current tick only · 49 values</text>
-<g>
-<rect x="36" y="206" width="158" height="24" rx="4" fill="#f6f7f9"/><text x="46" y="223" style="font-size:12.5px">Vehicle state</text><text class="m" x="184" y="223" text-anchor="end">19</text>
-<rect x="36" y="234" width="158" height="24" rx="4" fill="#f6f7f9"/><text x="46" y="251" style="font-size:12.5px">Previous command</text><text class="m" x="184" y="251" text-anchor="end">4</text>
-<rect x="36" y="262" width="158" height="24" rx="4" fill="#f6f7f9"/><text x="46" y="279" style="font-size:12.5px">Next gate</text><text class="m" x="184" y="279" text-anchor="end">13</text>
-<rect x="36" y="290" width="158" height="24" rx="4" fill="#f6f7f9"/><text x="46" y="307" style="font-size:12.5px">Gate after next</text><text class="m" x="184" y="307" text-anchor="end">13</text>
-</g>
-
-<!-- planner -->
-<rect x="250" y="130" width="340" height="220" rx="10" fill="#eef3fa" stroke="#1f5a96" stroke-width="1.5"/>
-<text class="cap" x="266" y="155" fill="#1f5a96" style="fill:#1f5a96">PLANNER</text>
-<text class="s" x="574" y="155" text-anchor="end">220K parameters</text>
-<rect x="266" y="176" width="150" height="118" rx="6" fill="#fff" stroke="#1f5a96" stroke-width="1.2"/>
-<text class="t" x="280" y="201">Transformer</text>
-<text class="s" x="280" y="224">5 tokens, 1 layer</text>
-<text class="s" x="280" y="244">width 128, 4 heads</text>
-<text class="s" x="280" y="264">initialized from the</text>
-<text class="s" x="280" y="282">world model</text>
-<rect x="438" y="176" width="136" height="118" rx="6" fill="#fff" stroke="#1f5a96" stroke-width="1.2"/>
-<text class="t" x="452" y="201">Projector</text>
-<text class="s" x="452" y="224">MLP</text>
-<text class="m" x="452" y="244">128→256→64</text>
-<text class="s" x="452" y="264">tanh-bounded</text>
-<path d="M416 235 H434" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah)"/>
-<text class="s" x="266" y="327">trained by alignment, then racing RL</text>
-<path d="M210 235 H262" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah)"/>
-
-<!-- training-only encoder -->
-<rect x="606" y="66" width="140" height="80" rx="6" fill="#fdf3ea" stroke="#c8641e" stroke-width="1.4" stroke-dasharray="5 4"/>
-<text class="t" x="676" y="90" text-anchor="middle" style="font-size:14px">Motion encoder</text>
-<text class="s" x="676" y="109" text-anchor="middle">expert future, 0.4 s</text>
-<text class="s" x="676" y="128" text-anchor="middle" style="fill:#c8641e">training only</text>
-<path d="M676 146 V191" stroke="#c8641e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ahp)"/>
-<text class="s" x="684" y="174" style="fill:#c8641e">target code</text>
-
-<!-- latent -->
-<rect x="618" y="195" width="116" height="80" rx="8" fill="#1f5a96"/>
-<text class="w" x="676" y="232" text-anchor="middle" style="font-family:var(--mono);font-size:24px;font-weight:600;fill:#fff">z</text>
-<text class="w" x="676" y="257" text-anchor="middle" style="font-size:12px;fill:#fff">64-D motion latent</text>
-<path d="M574 235 H614" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah)"/>
-
-<!-- controller -->
-<rect x="772" y="130" width="208" height="220" rx="10" fill="#f3f4f6" stroke="#9aa1ab" stroke-width="1.5"/>
-<text class="cap" x="788" y="155" style="fill:#6b7280">CONTROLLER</text>
-<text class="s" x="964" y="155" text-anchor="end">frozen</text>
-<rect x="788" y="182" width="176" height="112" rx="6" fill="#fff" stroke="#9aa1ab" stroke-width="1.2"/>
-<text class="t" x="802" y="207">Feedback MLP</text>
-<text class="s" x="802" y="230">input: observation + z</text>
-<text class="m" x="802" y="250">113→256→256→128→4</text>
-<text class="s" x="802" y="272">128K parameters</text>
-<path d="M734 235 H784" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah)"/>
-<text class="s" x="788" y="327">pretrained in stage 2</text>
-
-<!-- plant + loop -->
-<rect x="788" y="382" width="176" height="52" rx="6" fill="#fff" stroke="#d1d5db" stroke-width="1.5"/>
-<text class="t" x="876" y="404" text-anchor="middle" style="font-size:14px">Quadrotor</text>
-<text class="s" x="876" y="423" text-anchor="middle">simulated plant</text>
-<path d="M944 294 V378" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah)"/>
-<text class="s" x="934" y="372" text-anchor="end">collective thrust + body rates</text>
-<path d="M788 408 H115 V334" fill="none" stroke="#9aa1ab" stroke-width="1.5" marker-end="url(#ah)"/>
-<text class="s" x="450" y="400" text-anchor="middle">next observation, every 7.7 ms</text>
-</svg>
-</div>
-<div class="key"><span><i class="k-tr"></i>Trained in the final racing stage</span><span><i class="k-fr"></i>Frozen</span><span><i class="k-pr"></i>Used only during training</span></div>
-</figure>
-
-<div class="wrap">
-<h3>What the policy sees</h3>
-<div class="cols-3" style="margin-top:14px">
-<article><h4>Vehicle state<span class="dim">19</span></h4><p>Position and velocity relative to the next gate in the body frame, orientation relative to the gate, body rates, and four motor speeds.</p></article>
-<article><h4>Previous command<span class="dim">4</span></h4><p>The collective thrust and three body rates sent on the last tick.</p></article>
-<article><h4>Next two gates<span class="dim">2 × 13</span></h4><p>The four corners of each gate, ordered and measured from the drone in its body frame, plus a validity flag.</p></article>
-</div>
-<p class="note">No observation history. The transformer attends across five tokens from the current tick (state, previous command, two gates, and a readout), not across time.</p>
-<dl class="specs">
-<div><dt>Backbone</dt><dd>1 layer · width 128 · 4 heads · SwiGLU</dd></div>
-<div><dt>Projector</dt><dd>128 → 256 → 64 · SiLU, tanh out</dd></div>
-<div><dt>Controller</dt><dd>113 → 256 → 256 → 128 → 4</dd></div>
-<div><dt>Command limits</dt><dd>≤ 65 m/s² collective · ±6 rad/s</dd></div>
-<div><dt>Planner parameters</dt><dd>220,352</dd></div>
-<div><dt>Controller parameters</dt><dd>128,388 (frozen)</dd></div>
-</dl>
-</div>
+<nav class="paper-outline" aria-label="On this page">
+  <a href="#abstract">Abstract</a><a href="#method">Methodology</a><a href="#evaluation">Evaluation design</a><a href="#results">Results</a><a href="#discussion">Discussion</a>
+</nav>
+<section class="paper-section abstract" id="abstract"><h2>Abstract</h2><div>
+<p>A learned quadrotor racing policy must determine both which motion advances the racing objective and how to execute that motion. Starscream separates these objectives through a learned motion representation that a planner can predict and a feedback tracker can execute. With the same frozen tracker, alignment procedure, and racing budget, pretraining the planner to predict expert motion codes raised clean completion from <strong>27.5% to 53.0%</strong> on 80 simulated courses. On attempts both planners completed cleanly, the pretrained planner finished <strong>0.90–1.25 s sooner</strong> across three seeds.</p>
+</div></section>
+<section class="paper-section" id="introduction"><h2>Introduction</h2><div>
+<p>Changes in gate spacing, turn angles, and elevation impose different requirements for acceleration, braking, and redirection. An early failure limits the planner’s opportunity to practice the transitions that follow. We hypothesize that separating motion selection from motion execution provides a better foundation for generalist agile control. A tracker trained on diverse expert trajectories establishes a repertoire of executable motions before online racing begins.</p>
+</div></section>
+<section class="paper-section" id="related"><h2>Related work</h2><div>
+<p>Green et al. train a single racing policy on a changing distribution of procedural courses. Starscream draws on that curriculum, on SONIC’s reusable motion tracking interface, and on joint-embedding prediction. An expert trajectory supplies a training target for the planner. At race time the planner must infer the maneuver from the vehicle state and upcoming gates. <a href="assets/publication/starscream.pdf#page=8">References in the paper</a></p>
+</div></section>
+<section class="paper-block" id="method"><h2>Methodology</h2>
+<p class="section-lead">At 130 Hz, the planner predicts a 64-dimensional motion code from the vehicle state, previous command, and the next two gates. The feedback tracker combines that code with the current observation to issue collective thrust and body-rate commands.</p>
+<div class="figure-pair"><figure class="paper-figure"><img src="assets/paper-figures/figure-1.webp" width="1008" height="988" loading="lazy" alt="Feedback loop from state and gates through a planner and tracker, followed by the four training comparisons."><figcaption><b>Figure 1.</b> Motion selection and feedback control. The first two training conditions isolate motion prediction with a shared frozen tracker.</figcaption></figure><figure class="paper-figure"><img src="assets/paper-figures/figure-2.webp" width="1008" height="944" loading="lazy" alt="Two training loops for the privileged encoder and tracker, first differentiable tracking, then reference-conditioned PPO."><figcaption><b>Figure 2.</b> Learning the execution interface. One code guides a 52-tick differentiable rollout. During privileged PPO the encoder refreshes the code at every tick.</figcaption></figure></div>
+<div class="text-pair"><div><h3>Learning to execute motion</h3><p>Model predictive contouring control supplies 24 successful reference laps on each of 150 layouts. We use 16 laps per layout for training and reserve eight. A privileged encoder reads the next 0.4 s of expert flight. We train it with the tracker through differentiable simulation, then refine both on full reference laps with reinforcement learning.</p></div>
+<div><h3>Learning to select motion</h3><p>We freeze the encoder and tracker. The planner learns to predict the expert’s code from onboard state variables and gate geometry. Differentiable closed-loop alignment then trains the planner on the states its requests produce. Racing PPO updates the planner so it can choose its own entry speeds and lines.</p></div></div>
 </section>
-
-<section class="block shade" id="methodology">
-<div class="wrap">
-<h2>Methodology</h2>
-<p class="abstract">Five stages, each training one piece and handing it to the next. Expert MPCC flights (1,200 successful laps on 50 courses) are used for pretraining and alignment. The final stage is pure racing reinforcement learning, with no expert data and no auxiliary losses.</p>
+<section class="paper-block" id="evaluation"><div class="figure-story"><div><h2>Evaluation design</h2>
+<p>Forty new base layouts lie within the reference geometry envelope. For 20 of those layouts, we generate a mild shift and a larger shift, giving 80 test courses. Comparing variants within the same family measures how the benefit changes as spacing, aperture, and elevation move beyond the reference set.</p>
+<h3>Paired racing trials</h3><p>Each policy flies nine attempts per course, with action noise and plant seeds paired across policies. A clean lap requires every crossing in order and in the correct direction, including the return gate, within 90 s. Results include every assigned attempt.</p>
+<h3>Controlled comparison</h3><p>Two Transformer planners share the frozen tracker, alignment procedure, and racing budget. Only one receives motion prediction pretraining. Separate comparisons test backbone choice and the full training recipe against direct racing RL.</p></div>
+<figure class="paper-figure"><img src="assets/paper-figures/figure-3.webp" width="1008" height="2064" loading="lazy" alt="Forty course silhouettes across five layout types, their geometry distances, and elevation profiles for a matched family."><figcaption><b>Figure 3.</b> Course geometry benchmark. The same family is shown within the reference envelope and under two progressively larger shifts.</figcaption></figure></div></section>
+<section class="paper-block" id="results"><h2>Results</h2>
+<h3>Tracking before planner training</h3><p class="section-lead">Across 1,200 reserved nominal reference laps, the tracker’s clean completion rose from 7.6% after differentiable initialization to 96.8% after privileged PPO. Changing only the motion code on a fixed reference segment sharply increased tracking error.</p>
+<div class="figure-pair"><figure class="paper-figure"><img src="assets/paper-figures/figure-4.webp" width="1008" height="1568" loading="lazy" alt="Tracking loss falls during differentiable training and clean reference laps increase during privileged PPO."><figcaption><b>Figure 4.</b> Learning the privileged tracker. Each PPO evaluation uses eight reserved reference laps on each of 150 training-course layouts.</figcaption></figure><figure class="paper-figure"><img src="assets/paper-figures/figure-5.webp" width="1008" height="1088" loading="lazy" alt="The matching motion code has lower tracking loss than a shuffled or zero code. More courses reach eight clean laps after PPO."><figcaption><b>Figure 5.</b> Code dependence on 90 reserved segments and the distribution of clean reference laps before and after refinement.</figcaption></figure></div>
+<div class="figure-story main-result"><div><h3>Motion prediction improves clean completion</h3>
+<p>Before either planner received a racing reward, the planner pretrained on motion codes already finished 48.0% of attempts on the training panel after alignment, compared with 19.2% without prediction.</p>
+<p>After racing RL, the pretrained planner completed 1,144 of 2,160 nominal test attempts cleanly. The planner initialized with alignment alone completed 595. All three training seeds favored prediction. On shared clean finishes, the lap-time advantage covered 36–42 courses per seed.</p>
+<h3>Geometry shift narrows the gain</h3><p>Across 20 matched families, the completion advantage fell from 33.1 percentage points on the base layouts to 10.0 on the larger shifts. The pretrained planner completed 28.5% of attempts on those larger shifts.</p></div>
+<figure class="paper-figure"><img src="assets/paper-figures/figure-6.webp" width="1008" height="1572" loading="lazy" alt="Paired seeds show 27.5% versus 53.0% clean completion. The prediction advantage declines across the three geometry bands."><figcaption><b>Figure 6.</b> Nominal clean completion across 80 courses and paired effects across 20 matched families. Each seed contributes 720 attempts per planner.</figcaption></figure></div>
+<h3>Expert motion readout and perturbed flight</h3>
+<p class="section-lead">A linear probe recovered the expert’s upcoming change in velocity more accurately from pretrained planner features, even after racing RL. In a separate comparison of complete training recipes, randomized Starscream finished 55.9% of attempts on the perturbed plant, compared with 31.9% for the scratch Transformer.</p>
+<div class="figure-pair"><figure class="paper-figure"><img src="assets/paper-figures/figure-7.webp" width="1008" height="636" loading="lazy" alt="Paired reductions in linear probe error for expert velocity change 0.4 seconds ahead."><figcaption><b>Figure 7.</b> Expert motion readout after racing PPO. Error bars give paired 95% intervals on course-disjoint folds.</figcaption></figure><figure class="paper-figure"><img src="assets/paper-figures/figure-8.webp" width="1008" height="896" loading="lazy" alt="Cumulative clean completions on the perturbed plant for randomized Starscream, scratch Transformer, and scratch MLP."><figcaption><b>Figure 8.</b> Clean completion by elapsed time on the perturbed plant. All clean finishes occurred by 20 s, and every attempt remains in the denominator.</figcaption></figure></div>
+<section id="compare" aria-labelledby="compare-title"><div class="compare-head"><div><h3 id="compare-title">Flight comparisons</h3><p>Two checkpoints fly the same trial with matched initial conditions, camera, and clock.</p></div><label class="course-label" for="course">Course
+<select id="course"><optgroup label="Within the reference envelope"><option value="id-019">Hairpin · ID-019</option><option value="id-036">Figure eight · ID-036</option></optgroup><optgroup label="Mild geometry shift"><option value="near-016">Flow · NEAR-016</option><option value="near-018">Chicane · NEAR-018</option></optgroup><optgroup label="Larger geometry shift"><option value="outer-002">Slalom · OUTER-002</option><option value="outer-014" selected>Hairpin · OUTER-014</option></optgroup></select></label></div>
+<div class="comparison">
+<div class="panels">
+<div class="panel"><label for="left-policy">Left checkpoint</label><select id="left-policy"><option value="full-transformer">Pretrained Transformer</option><option value="full-mlp">Pretrained MLP</option><option value="scratch-transformer">Scratch Transformer</option><option value="scratch-mlp">Scratch MLP</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
+<div class="panel"><label for="right-policy">Right checkpoint</label><select id="right-policy" data-default="scratch-transformer"></select><div class="flight" id="right-flight"></div><p class="metrics" id="right-readout"></p></div>
 </div>
-<figure class="dg wide">
-<p class="dg-hint">Scroll sideways to see all five stages →</p>
-<div class="dg-scroll" role="region" aria-label="Training stages table" tabindex="0">
-<table class="stages">
-<caption class="small" style="caption-side:bottom;text-align:left;margin-top:14px">Rows are networks, columns are stages in order. <i>Target</i>: the frozen encoder supplies the code the planner learns to predict.</caption>
-<thead><tr>
-<th scope="col" style="text-align:left"></th>
-<th scope="col"><u>1</u><b>World model</b><small>closed-loop flight data</small></th>
-<th scope="col"><u>2</u><b>Motion interface</b><small>expert trajectories</small></th>
-<th scope="col"><u>3</u><b>Latent alignment</b><small>JEPA-style</small></th>
-<th scope="col"><u>4</u><b>Physical alignment</b><small>closed-loop rollouts</small></th>
-<th scope="col"><u>5</u><b>Racing RL</b><small>PPO on generated courses</small></th>
-</tr></thead>
-<tbody>
-<tr><th scope="row">Transformer backbone<small>planner</small></th><td><span class="pill tr">trained</span></td><td><span class="pill na">—</span></td><td><span class="pill tr">trained</span></td><td><span class="pill tr">trained</span></td><td><span class="pill tr">trained</span></td></tr>
-<tr><th scope="row">Projector<small>planner</small></th><td><span class="pill na">—</span></td><td><span class="pill na">—</span></td><td><span class="pill tr">trained</span></td><td><span class="pill tr">trained</span></td><td><span class="pill tr">trained</span></td></tr>
-<tr><th scope="row">Motion encoder<small>training only</small></th><td><span class="pill na">—</span></td><td><span class="pill tr">trained</span></td><td><span class="pill tg">target</span></td><td><span class="pill na">—</span></td><td><span class="pill na">—</span></td></tr>
-<tr><th scope="row">Feedback controller<small>deployed</small></th><td><span class="pill na">—</span></td><td><span class="pill tr">trained</span></td><td><span class="pill na">—</span></td><td><span class="pill fr">frozen</span></td><td><span class="pill fr">frozen</span></td></tr>
-<tr class="obj"><th scope="row">Learning signal</th><td>Predict future physical state from executed commands</td><td>PPO reward for tracking expert motion</td><td>Match the encoder's code from the observation alone</td><td>Multistep state error through the frozen controller</td><td>Progress, gates, collisions and smoothness</td></tr>
-</tbody>
-</table>
-</div>
-</figure>
-
-<div class="wrap">
-<ol class="flow">
-<li><div class="st-h"><u>1</u><b>Learn the physics</b></div><p>An action-conditioned world model trains on closed-loop simulated flight, with 32-tick autoregressive latent rollouts and physically scaled losses on state increments, including orientation and rotor dynamics. Only the transformer backbone carries forward.</p></li>
-<li><div class="st-h"><u>2</u><b>Learn an executable motion interface</b></div><p>An encoder compresses the current observation and eight samples of the expert's next 0.4 s into a bounded 64-D code. The controller sees only the current observation and that code, and learns with PPO to track the expert. The future reaches the controller only through the code.</p></li>
-<li><div class="st-h"><u>3</u><b>Align the planner to the code</b></div><p>The frozen encoder becomes a stop-gradient target. The planner, initialized from the world-model backbone, learns to predict the same code from the current observation alone, with the projector warmed up before the backbone unfreezes.</p></li>
-<li><div class="st-h"><u>4</u><b>Align through the physics</b></div><p>The planner flies 52-tick windows through the frozen controller and a differentiable plant, starting from an expert state and then running on its own achieved states. Multistep errors in position, velocity, rotation, body rate and motor speed backpropagate through the rollout.</p></li>
-<li><div class="st-h"><u>5</u><b>Learn to race</b></div><p>PPO trains the planner on continuing laps: episodes start at any gate and fly across lap boundaries. The reward combines progress, gate passage, collisions, body rates and command smoothness. Courses come from the online generator described in Evaluation. The controller stays frozen throughout.</p></li>
-</ol>
-</div>
+<div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
+</div><p id="load-status" role="status"></p>
+<noscript><p>Enable JavaScript for paired playback. The hero flight and paper are available above.</p></noscript>
+<p class="figure-note">Each example was selected for a completed pretrained Transformer lap. The scratch checkpoints learn commands directly. The controlled comparison in Figure 6 uses the same pretrained tracker in both arms.</p>
 </section>
-
-<section class="block" id="evaluation">
-<div class="wrap">
-<h2>Evaluation</h2>
-<p class="abstract">The target is breadth: one policy that flies hairpins, chicanes, figure eights, slaloms and long flowing layouts, with climbs, dives and tight reversals, each demanding a different kind of maneuver. Evaluation measures that directly, by how far each course sits from anything seen in training.</p>
-<h3>Distance from training geometry</h3>
-<p class="prose">Every course is summarized by its gate-to-gate transitions: spacing, turn angle, altitude change, a corner-speed estimate, braking demand, gate orientation and size. Quantiles of these, the sequence of turns, gate count and length form a 38-D descriptor. A course's distance is its scaled distance to the nearest training course, normalized so that 1.0 marks the edge of the training envelope.</p>
-<div class="bands-3">
-<article><b>In-distribution</b><span class="d">40 courses · distance ≤ 1</span><p>New layouts inside the training envelope.</p></article>
-<article><b>Near</b><span class="d">20 courses · 1 – 1.25</span><p>In-distribution anchors shifted just outside it.</p></article>
-<article><b>Outer</b><span class="d">20 courses · 1.25 – 1.5</span><p>The same anchors shifted further.</p></article>
-</div>
-<p class="prose" style="margin-top:22px">Shifted courses push an anchor in one of four directions: tighter precision, wider precision, more vertical, or wider and faster. All 80 courses have 6–15 gates and none appears in training. Each gets nine trials, one deterministic and eight sampled, from a cold start 2 m before the first gate. A trial counts only as a clean closed lap back through the first gate.</p>
-<h3>The same analysis drives training</h3>
-<p class="prose">The transition features behind the distance also organize training. Courses are tagged with the demands they pose (acceleration, high-speed turns, braking, tight reversals, vertical motion, slalom), and background workers continuously generate new spline courses aimed at those demands. A course enters training only after feasibility, clearance, difficulty and diversity checks. A learning-progress allocator then moves training toward courses and demand types where the policy is still improving, while keeping broad coverage. The generator and allocator build on <a href="https://arxiv.org/abs/2606.27348">Green et al. (2026)</a>.</p>
-</div>
 </section>
-
-<section class="block shade" id="results">
-<div class="wrap">
-<h2>Results</h2>
-<div class="tiles-3">
-<div><small>In-distribution</small><b>85.8%</b><span>clean laps · 309 of 360</span></div>
-<div><small>Near</small><b>38.3%</b><span>clean laps · 69 of 180</span></div>
-<div><small>Outer</small><b>32.2%</b><span>clean laps · 58 of 180</span></div>
-</div>
-<p class="prose" style="margin-top:22px">The policy flies most new in-distribution courses clean and still completes a third of the attempts on courses well outside its training geometry. Each dot below is one of the 80 courses.</p>
-<figure class="chart" id="corpus-chart" aria-label="Clean laps out of nine for each of the 80 held-out courses, plotted against distance from training geometry">
-<figcaption>Clean laps out of 9 per course. Hover a dot for the course.</figcaption>
-</figure>
-</div>
-
-<div class="wide" id="flights">
-<h3 style="text-align:center;margin-top:56px">Flights on held-out courses</h3>
-<p class="prose" style="text-align:center;max-width:64ch;margin:0 auto">Ten courses chosen to show different layouts, replayed from the recorded flight states. The policy never trained on any of them. Pick a course, then drag to see the flight in 3D. OUTER-006 is ID-010 stretched outward: the same layout, flown at 29 m/s on average instead of 23.</p>
-<div class="flight-view">
-<div class="scene3d" id="flight-viewer"></div>
-<div class="viewer-cap"><span><b id="course-title">ID-010</b> · <span id="course-info">hairpin · 6 gates · 4.55 s lap</span></span><span>Drag to orbit · shift-drag to pan · scroll to zoom</span></div>
-<p id="replay-status" role="status" aria-live="polite"></p>
-<div class="tiles" role="group" aria-label="Choose a held-out course">
-<div class="tile"><button type="button" data-flight="id-010" aria-pressed="true"><img src="assets/flights/id-010-thumb.jpg" alt="ID-010 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip id">In-distribution</span><b>ID-010</b></span><span>hairpin · 6 gates · 4.55 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/id-010.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="id-011" aria-pressed="false"><img src="assets/flights/id-011-thumb.jpg" alt="ID-011 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip id">In-distribution</span><b>ID-011</b></span><span>figure eight · 7 gates · 3.83 s · 6/9 clean</span></button><div class="dl"><a href="assets/flights/id-011.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="id-022" aria-pressed="false"><img src="assets/flights/id-022-thumb.jpg" alt="ID-022 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip id">In-distribution</span><b>ID-022</b></span><span>figure eight · 8 gates · 3.75 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/id-022.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="near-001" aria-pressed="false"><img src="assets/flights/near-001-thumb.jpg" alt="NEAR-001 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip near">Near</span><b>NEAR-001</b></span><span>chicane · wider precision · 7 gates · 5.06 s · 5/9 clean</span></button><div class="dl"><a href="assets/flights/near-001.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="near-011" aria-pressed="false"><img src="assets/flights/near-011-thumb.jpg" alt="NEAR-011 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip near">Near</span><b>NEAR-011</b></span><span>figure eight · wider and faster · 6 gates · 4.09 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/near-011.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="near-018" aria-pressed="false"><img src="assets/flights/near-018-thumb.jpg" alt="NEAR-018 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip near">Near</span><b>NEAR-018</b></span><span>figure eight · vertical shift · 7 gates · 4.28 s · 6/9 clean</span></button><div class="dl"><a href="assets/flights/near-018.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="outer-006" aria-pressed="false"><img src="assets/flights/outer-006-thumb.jpg" alt="OUTER-006 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip outer">Outer</span><b>OUTER-006</b></span><span>hairpin · wider and faster · 6 gates · 6.09 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/outer-006.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="outer-012" aria-pressed="false"><img src="assets/flights/outer-012-thumb.jpg" alt="OUTER-012 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip outer">Outer</span><b>OUTER-012</b></span><span>flow · wider and faster · 7 gates · 7.58 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/outer-012.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="outer-017" aria-pressed="false"><img src="assets/flights/outer-017-thumb.jpg" alt="OUTER-017 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip outer">Outer</span><b>OUTER-017</b></span><span>figure eight · wider and faster · 6 gates · 4.22 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/outer-017.mp4">Video</a></div></div>
-<div class="tile"><button type="button" data-flight="id-008" aria-pressed="false"><img src="assets/flights/id-008-thumb.jpg" alt="ID-008 course and recorded flight path" width="640" height="360" loading="lazy"/><span class="tile-h"><span class="chip id">In-distribution</span><b>ID-008</b></span><span>chicane · 14 gates · 6.02 s · 9/9 clean</span></button><div class="dl"><a href="assets/flights/id-008.mp4">Video</a></div></div>
-</div>
-<noscript><p class="small">The 3D viewer needs JavaScript. Each flight is still available as a video.</p></noscript>
-</div>
-</div>
-
-<div class="wrap">
-<h3 style="margin-top:56px">JEPA alignment makes the policy faster</h3>
-<p class="prose">An ablation keeps everything else (the world-model backbone, the frozen controller, physical alignment and racing PPO) and skips latent alignment, stage 3. Comparing laps on the same course with the same noise where both versions fly clean, the policy without JEPA is about 0.85 s slower per lap in every band, 14–17% of the lap. 49 of 51 courses are slower. Its flight paths are within about 1% of the same length, so the gap is pace rather than line, and completion rates are similar.</p>
-<figure class="chart" id="jepa-chart" aria-label="Per-course lap time penalty without JEPA alignment: about 15 percent in each band, 49 of 51 courses slower">
-<figcaption>Each dot is one course, averaged over its paired clean laps. Black ticks mark the band average.</figcaption>
-</figure>
-<p class="foot">All flights are simulated on a nominal five-inch racing quadrotor at 130 Hz, with the vehicle state and gate map given to the policy. Videos play in real time.</p>
-</div>
-</section>
-
-<section class="block" id="preprint">
-<div class="wrap">
-<p class="soon-line" style="margin-top:0">Preprint coming soon</p>
-<p class="small" style="text-align:center">Andrew Olvera · York College of Pennsylvania</p>
-</div>
-</section>
-</main>
-
-<footer><div class="wrap"><span>© 2026 Andrew Olvera</span></div></footer>
-<script src="scene3d.js"></script>
-<script src="charts.js"></script>
-</body>
-</html>
+<section class="paper-section" id="discussion"><h2>Discussion</h2><div><p>Motion prediction gave the planner a better starting point for racing, and information about expert maneuvers remained accessible after the planner learned to choose its own line. The largest geometry shifts still exposed substantial failures. Supplying the tracker with an expert reference through a failed transition would help distinguish a maneuver the tracker struggles to execute from one the planner struggles to request.</p></div></section>
+<section class="paper-section" id="conclusion"><h2>Conclusion</h2><div><p>Across the simulated courses tested, pretraining the planner to predict expert motion codes helped it finish more laps and fly faster on shared finishes, using the same feedback tracker and racing budget.</p>
+<p><a href="assets/publication/starscream.pdf#page=9">Training and evaluation appendices</a></p></div></section>
+</main><footer class="foot"><div class="wrap"><a href="../#publications">All publications</a><a href="#top">Back to top</a></div></footer>
+<script src="scene3d.js"></script><script src="comparison.js?v=4" defer></script></body></html>

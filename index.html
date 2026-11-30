@@ -1,104 +1,25 @@
-<!DOCTYPE html>
-
-<html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Andrew Olvera</title>
-<meta content="Andrew Olvera: research in learned control, opponent modeling, and reinforcement learning for language models." name="description"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
-<style>
-  :root {
-    --bg: #ffffff; --bg-2: #f6f7f9; --ink: #1a1d23; --ink-2: #3b414b; --muted: #6b7280;
-    --line: #e3e6ea; --line-2: #cfd4da; --accent: #1f4e8c;
-    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    color-scheme: light;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--ink); font-family: var(--sans);
-    font-size: 16.5px; line-height: 1.7; -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  main { width: min(720px, 100% - 32px); margin: 0 auto; padding: 88px 0 56px; }
-  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(36px, 6vw, 48px); line-height: 1.1; letter-spacing: -.01em; }
-  .role { margin-top: 8px; font-size: 17px; color: var(--muted); }
-  .bio { margin-top: 24px; color: var(--ink-2); max-width: 62ch; }
-  .links { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 15px; }
-  h2 {
-    font-family: var(--serif); font-weight: 600; font-size: 22px;
-    margin-top: 56px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
-  }
-  .project { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); color: inherit; }
-  .project:hover { text-decoration: none; }
-  .project .name { font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--ink); }
-  .project:hover .name { color: var(--accent); }
-  .project .meta { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
-  .project .desc { display: block; font-size: 15px; color: var(--ink-2); margin-top: 6px; }
-  footer { width: min(720px, 100% - 32px); margin: 0 auto; padding: 0 0 40px; font-size: 13.5px; color: var(--muted); }
-</style>
-<style>
-/* Shared editorial and accessibility refinements. */
-:root { --muted: #58616f; }
-a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible { outline: 3px solid #1f5a96; outline-offset: 4px; }
-.skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; background: white; padding: 10px 16px; }
-.skip-link:focus { top: 8px; }
-section { scroll-margin-top: 80px; }
-details { border-top: 1px solid #d5dbe3; margin: 28px 0; padding: 18px 0; }
-summary { cursor: pointer; font-weight: 600; color: #1f4e8c; }
-details[open] > summary { margin-bottom: 24px; }
-.prose { max-width: 70ch; }
-.prose + .prose { margin-top: 16px; }
-.evidence-note { border-left: 3px solid #1f5a96; padding: 14px 20px; background: #f4f7fa; margin: 24px 0; font-size: 15px; }
-.nav ul { flex-wrap: wrap; }
-video { max-width: 100%; }
-.scroll-x { overflow-x: auto; }
-@media(max-width:600px) { .masthead { padding-top: 42px; } .block { padding: 32px 0; } .nav .wrap { gap: 12px; } .nav ul { gap: 12px; } .nav a { min-height: 36px; display: inline-flex; align-items: center; } }
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } }
-</style><style>
-.nav .wrap { height: auto; min-height: 52px; padding-block: 6px; }
-figure + .prose, figcaption + .prose { margin-top: 20px; }
-.mobile-chart-hint { display: none; }
-@media(max-width:600px) {
-  .nav .wrap { flex-direction: column; align-items: flex-start; gap: 0; }
-  .nav ul { width: 100%; gap: 8px 16px; }
-  .nav ul a { font-size: 13px; }
-  section { scroll-margin-top: 120px; }
-  .mobile-chart-hint { display: block; font-size: 13px; color: #58616f; margin-block: 12px; }
-}
-</style><link rel="icon" href="data:,"/></head>
-<body><a class="skip-link" href="#top">Skip to content</a>
-<main id="top">
-<h1>Andrew Olvera</h1>
-<p class="role">Machine learning research · York College of Pennsylvania</p>
-<p class="bio">I study learned control, opponent modeling under partial observability, and reinforcement learning for language models. I hold a BS in Computer Science from York College of Pennsylvania and am applying to PhD programs for Fall 2027.</p>
-<div class="links">
-<a href="https://github.com/AndrewOlvera-byte">GitHub</a>
-<a href="https://www.linkedin.com/in/andrew-olvera-589130331">LinkedIn</a>
-<a href="Andrew_Olvera_CV_2026-10-29.pdf">CV</a>
-</div>
-<h2>Selected research</h2>
-<a class="project" href="starscream/">
-<span class="name">Starscream</span>
-<span class="meta">Preprint coming soon</span>
-<span class="desc">Decomposing local planning and low level control in drone racing using a pretrained controller with a predictive motion latent interface, and a world model pretrained backbone fine tuned for future motion latent prediction into the controller interface.</span>
-</a>
-<a class="project" href="microrts/">
-<span class="name">Learning under fog of war</span>
-<span class="meta">MicroRTS research report</span>
-<span class="desc">A full-state critic fit its training targets better in a fog-of-war policy experiment. The gain did not carry over to match wins. A separate study tested whether visible play history can improve return prediction.</span>
-</a>
-<a class="project" href="token-level-rewards/">
-<span class="name">Reward Design in Small-Model RLVR</span>
-<span class="meta">Report</span>
-<span class="desc">How objectives, group size, and reward design change optimization on GSM8K with Qwen3 0.6B. Training dynamics vary alongside small, development-selected accuracy gains.</span>
-</a>
-</main>
-<footer>© <span id="yr"></span> Andrew Olvera</footer>
-<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andrew Olvera · Machine learning research</title>
+<meta name="description" content="Andrew Olvera’s research on hierarchical planning, learned control, predictive representations and decentralized coordination. Papers, research reports and interactive simulation results.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="assets/portfolio.css">
+<link rel="stylesheet" href="assets/navigation.css">
+</head><body><a class="skip" href="#top">Skip to content</a>
+<header class="site-bar"><div class="site-bar-inner">
+  <a class="site-name" href="./">Andrew Olvera</a>
+  <nav aria-label="Site navigation"><a href="Andrew_Olvera_CV.pdf">CV</a></nav>
+</div></header>
+<main class="wrap" id="top">
+<section class="intro"><p class="kicker">Machine learning research</p><h1>Andrew Olvera</h1>
+<p class="lead">I study hierarchical planning and learned control for agile aerial robots. My interests include predictive representations that help policies generalize and decentralized coordination under partial observability and limited communication.</p>
+<p class="bio">I hold a BS in Computer Science from York College of Pennsylvania and am applying to PhD programs for Fall 2027.</p>
+<div class="links"><a href="https://github.com/AndrewOlvera-byte">GitHub</a><a href="https://www.linkedin.com/in/andrew-olvera-589130331">LinkedIn</a></div></section>
+<section class="catalog" id="publications"><h2>Publications</h2><div><a class="entry" href="starscream/"><h3>Starscream</h3><p>A learned planner chooses a short maneuver and a feedback controller flies it. I tested how well that division of labor carries over to unfamiliar racing courses.</p><small>Completed manuscript · Project and flight demonstrations</small></a></div></section>
+<section class="catalog" id="ongoing"><h2>Ongoing work</h2><div>
+<a class="entry" href="decentralized-teaming/"><h3>Decentralized Multi-Agent Teaming</h3></a>
+<a class="entry" href="starscream-optimal/"><h3>Starscream-Optimal</h3><p>Can a time-optimal racing trajectory teach a policy how to take a faster line? An early experiment uses optimized flight paths to initialize a motion prior.</p><small>Learned control · Proof of concept</small></a></div></section>
+<section class="catalog" id="reports"><h2>Reports</h2><div>
+<a class="entry" href="world-modeling/"><h3>World modeling in MicroRTS</h3><p>Fast simulation, tokenization and flow matching for predicting how a strategy game unfolds under partial observation.</p></a>
+<a class="entry" href="token-level-rewards/"><h3>Reward Design in Small-Model RLVR</h3><p>An earlier study of how reward design and group size affect reinforcement learning on verifiable math problems.</p></a></div></section>
+</main><footer class="foot"><div class="wrap"><span>Andrew Olvera</span><a href="#top">Back to top</a></div></footer></body></html>
