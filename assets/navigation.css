@@ -14,6 +14,7 @@
 }
 /* Shared masthead and link treatment, including archived articles. */
 :root {
+  --page-width: min(54rem, calc(100% - clamp(2.25rem, 8vw, 5rem)));
   --link-ink: #1859a7;
   --link-hover: #06418b;
   --link-wash: #edf4fd;
@@ -27,7 +28,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  width: min(1080px, calc(100% - 72px));
+  width: var(--page-width);
   min-height: 64px;
   margin: 0 auto;
 }
@@ -54,17 +55,18 @@ body a:hover, body a:focus-visible, .foot a:hover {
   box-shadow: inset 0 0 0 1px #d4e4f9;
 }
 body :focus-visible { outline: 2px solid #2169b7; outline-offset: 3px; }
-body .entry { color: var(--body); }
-body .entry h3 { color: var(--link-ink); transition: color 160ms ease; }
-body .entry:hover h3 { text-decoration: none; color: var(--link-hover); }
-body .entry:hover { background-color: transparent; }
 body button, body select {
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 body button:enabled:hover, body select:enabled:hover { border-color: #5888b8; }
 @media (max-width: 740px) {
-  .site-bar .site-bar-inner { width: calc(100% - 36px); min-height: 55px; }
+  .site-bar .site-bar-inner { min-height: 55px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body a, body .entry h3, body button, body select { transition: none; }
+  body a, body button, body select { transition: none; }
 }
+/* Older reports carry their own typography. Align their reading area with the index. */
+main .wrap, footer .wrap { width: var(--page-width); }
+main .masthead, main .block h2 { text-align: left; }
+main .masthead h1.title, main .masthead .lead, main .block .prose { margin-inline-start: 0; }
+main .masthead .buttons { justify-content: flex-start; }
