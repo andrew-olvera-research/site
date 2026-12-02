@@ -1,42 +1,94 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decentralized Multi-Agent Teaming | Andrew Olvera</title><meta name="description" content="Replay a four-quadrotor collective perception experiment and see when observations reached a neighbor under limited communication.">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/portfolio.css"><link rel="stylesheet" href="replay.css"><link rel="stylesheet" href="../assets/navigation.css">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decentralized Multi-Agent Teaming | Andrew Olvera</title>
+  <meta name="description" content="Compare two quadrotor search planners over a simulated city, inspect the localization experiment, and see how radio bandwidth affects collective perception indoors.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../assets/portfolio.css">
+  <link rel="stylesheet" href="../assets/navigation.css">
+  <link rel="stylesheet" href="city.css">
 </head>
-<body><a class="skip" href="#top">Skip to content</a>
+<body>
+<a class="skip" href="#top">Skip to content</a>
 <header class="site-bar"><div class="site-bar-inner">
   <a class="site-name" href="../">Andrew Olvera</a>
   <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
 </div></header>
-<main id="top" class="wrap"><header class="article-head"><p class="kicker">Ongoing work · Collective perception</p>
-<h1>Decentralized Multi-Agent Teaming</h1><p class="lead">Four quadrotors survey a two-color floor. Each has to decide which color covers more ground, using the tiles it has seen and the reports that reach it.</p></header>
-<section id="replay" aria-labelledby="replay-title">
-<div class="figure-heading"><h2 id="replay-title">Arena replay</h2><a href="#results">Experimental results</a></div>
-<div class="viewer"><div class="filters">
-<label>Simulation<select id="kind"><option value="flight">Quadrotor flight</option><option value="planar">Directional grid</option></select></label>
-<label>Planner<select id="planner"></select></label><label>Communication<select id="condition"></select></label><label>Field seed<select id="seed"></select></label></div>
-<div class="views"><div class="scene"><canvas id="arena" tabindex="0" aria-label="Arena replay in three dimensions. Drag or use the arrow keys to rotate the view."></canvas>
-<div class="scene-tools"><button id="camera" type="button">Top view</button><button id="reset-camera" type="button">Reset view</button></div>
-</div><aside class="telemetry" aria-label="Simulation measurements"><h3>Peer communication</h3>
-<canvas id="network" aria-label="Configured links and recorded packet arrivals among aircraft 1 through 4"></canvas>
-<div class="readout"><span id="network-state">Loading replay…</span><strong id="packet-count">—</strong></div>
-<div class="inventory-title"><b>Local inventory</b><span>Tiles known</span></div>
-<ol id="inventories"></ol></aside></div>
-<div class="transport"><button type="button" id="play" disabled>Play</button><output id="clock" for="time">—</output><input id="time" type="range" min="0" max="1" step="0.1" value="0" aria-label="Simulated time in seconds" disabled><select aria-label="Playback speed" id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select></div>
-<div class="jump"><span>Jump to</span><button id="start" type="button">Start</button><button id="split" type="button">Network split</button><button id="end" type="button">Finish</button></div></div>
-<p id="status" role="status" class="figure-note"></p>
-<p class="figure-note"><b>Reading the replay.</b> A tile changes color on its first direct inspection by any agent. Each inventory counts only the distinct tiles that agent knows. A certified vote appears beneath its agent’s count. A pulse points to the receiver of a recorded packet. Amber dashed links mark the scheduled split. Drag the arena to change the viewing angle.</p>
-<noscript><p>Enable JavaScript to play the recorded runs. The results below summarize the recorded runs.</p></noscript>
-</section>
-<section class="paper-section"><h2>What counts as a decision?</h2><div><p>Each aircraft starts with an empty inventory. Seeing the same tile twice adds no evidence. On a 400-tile floor, 201 distinct tiles of one color are enough to certify the majority, even if every remaining tile is the other color. Each aircraft commits its own vote.</p><p>In the flight example, all four aircraft begin on separate pads. At 75 simulated seconds the network splits into two pairs. Watch the local inventories as the aircraft continue to fly, then jump to the finish and compare the same field with the radios silent.</p></div></section>
-<section class="paper-section" id="results"><h2>What sharing changed</h2><div><p>On field 181, the distance-and-novelty planner brought all four aircraft back to their pads in 147 seconds with a 512 kb/s link. With radios silent, the same planner took 469.5 seconds. Total distance flown by the team rose from 876 to 2,752 meters.</p>
-<figure class="chart"><img src="mission-times.png" width="1140" height="532" alt="Median flight duration for the distance-and-novelty planner was 165 seconds at 512 and 64 kb/s, 204 seconds at 8 kb/s, and 481.5 seconds with radios silent. Points show the three field seeds."><figcaption>Launch to final landing for the distance-and-novelty planner. The dots are individual fields, and the bars end at the median. Each row uses the same three fields and includes runs with unmet checks.</figcaption></figure></div></section>
-<section class="paper-section"><h2>The simulation</h2><div><p>The flight simulator couples four X500 quadrotor models in Flightmare-CUDA with compiled PX4 controllers at 250 Hz. Guidance receives noisy position and simulator attitude and velocity. A stabilized downward sampler identifies tiles away from their edges. The viewer uses 3D poses recorded at 10 Hz.</p>
-<p>A second simulation isolates search and communication on a planar grid. Screens limit what each agent can see, and each needs an inventory of at least 396 tiles before it can finish. Its replay connects recorded grid positions. The two simulations use different observation and completion rules.</p>
-<p>The nearest-unseen planner favors a short trip to a new tile. The distance-and-novelty planner also values how much new ground a visit could reveal. Shared reports inform both planning and voting. The grid’s voting-only control lets an agent count a neighbor’s evidence while choosing its next move from its own observations.</p>
-<div class="table-wrap"><table><caption>Measured simulation throughput</caption><thead><tr><th scope="col">Simulation</th><th scope="col">Simulated time</th><th scope="col">Wall time</th><th scope="col">Median loop speed</th><th scope="col">All checks passed</th></tr></thead><tbody><tr><th scope="row">Flight</th><td>6,103 s</td><td>7.86 min</td><td>18.2×</td><td>20 / 24</td></tr><tr><th scope="row">Grid</th><td>2,436 s</td><td>4.11 min</td><td>431.5×</td><td>60 / 60</td></tr></tbody></table></div>
-<p class="figure-note">Wall time includes startup, recording and teardown on the collection machine. Loop speed measures simulated seconds per second spent in the mission loop. Four 8 kb/s flights missed the partition check because packets arrived across the split. In all four, every aircraft still certified the correct majority and landed.</p></div></section>
-<section class="paper-section"><h2>Next question</h2><div><p>The current agents follow hand-designed search and sharing rules. I want to learn where an aircraft should look next and investigate whether it can also learn when an observation is worth sending. The same recorded baselines give me a way to compare those choices on matched fields.</p>
-<p>DARPA’s Unison program asks how teams can adapt their decisions and their communications together as links become constrained. This indoor perception task gives me a small, measurable version of that question. <a href="https://www.darpa.mil/research/programs/unison">Unison program overview</a></p></div></section></main>
+<main id="top" class="wrap">
+  <header class="article-head">
+    <p class="kicker">Ongoing work · Collective perception</p>
+    <h1>Decentralized Multi-Agent Teaming</h1>
+    <p class="lead">Ten quadrotors search a square kilometer of simulated city and report detected objects to a ground station. Each aircraft chooses where to look next. The team gets credit for an observation when it reaches the ground.</p>
+  </header>
+  <section class="paper-section" id="replay">
+    <h2>Urban search and rescue</h2>
+    <figure>
+      <div id="city-stage"><img id="city-poster" src="city/poster.png" alt="City search at 180 simulated seconds. Blue cones show the camera views and green cells mark observed ground and rooftops."></div>
+      <div id="city-controls" hidden>
+        <div class="city-bar">
+          <label>Planner <select id="planner"><option value="nbvp">Next-best-view</option><option value="mmpf">Multi-target potential field</option></select></label>
+          <button type="button" id="reset">Reset view</button>
+        </div>
+        <div class="city-bar transport">
+          <button type="button" id="play">Play</button>
+          <input id="time" type="range" min="0" max="622" step="0.1" value="0" aria-label="Simulated time in seconds">
+          <output id="clock" for="time">0.0 / 622 s</output>
+          <select aria-label="Playback speed" id="speed"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
+        </div>
+        <div class="city-stats"><span>Cells seen <output id="seen"></output></span><span>Cells received <output id="received"></output></span><span>Objects reported <output id="reports"></output></span><span>Aircraft landed <output id="landed"></output></span></div>
+      </div>
+      <figcaption id="city-status">Blue cones show each camera’s 70° field of view projected to the ground. Green cells mark ground and rooftops seen by at least one aircraft, accounting for occlusion by buildings. The ground station counts a cell once its observation arrives over the mesh.</figcaption>
+    </figure>
+  </section>
+  <section class="paper-section">
+    <h2>How the team searches</h2>
+    <p>The ground station assigns sectors across 72 buildings and 10,000 surface cells. Within its sector, each aircraft selects a viewpoint, observes visible cells and sends its findings through the mesh. A visibility model generates synthetic object detections. The onboard camera is used for navigation.</p>
+    <dl class="methods">
+      <dt>Next-best-view</dt><dd>The aircraft scores short sequences of viewpoints by the new cells they would reveal, giving earlier observations more weight. It flies the first move, updates its map and plans again.</dd>
+      <dt>Multi-target potential field</dt><dd>Clusters of unseen cells attract the aircraft toward the search frontier. Recently visited areas and nearby teammates make a candidate move less attractive.</dd>
+    </dl>
+  </section>
+  <section class="paper-section" id="results">
+    <h2>City mission results</h2>
+    <p>Both planners reported all 10,000 cells and all 16 objects, then landed all ten aircraft. On the same map, observation seed and network settings, next-best-view finished 23.2 simulated seconds earlier. This comparison uses one recorded mission per planner.</p>
+    <div class="table-wrap"><table><caption>Ten-aircraft missions with Flightmare dynamics and compiled PX4 controllers at 250 Hz</caption>
+      <thead><tr><th scope="col">Measurement</th><th scope="col">Next-best-view</th><th scope="col">Potential field</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Viewpoint decisions</th><td>473</td><td>525</td></tr>
+        <tr><th scope="row">Mission time in simulation</th><td>622.0 s</td><td>645.2 s</td></tr>
+        <tr><th scope="row">Mission loop, wall time</th><td>144.5 s</td><td>146.6 s</td></tr>
+        <tr><th scope="row">Launch to exit, wall time</th><td>154.4 s</td><td>157.3 s</td></tr>
+        <tr><th scope="row">Simulated seconds per loop second</th><td>4.30×</td><td>4.40×</td></tr>
+      </tbody></table></div>
+    <p class="figure-note">Both recordings had a minimum sampled separation of 9.00 m and zero sampled building contacts. Fleet guidance used simulator attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias.</p>
+  </section>
+  <section class="paper-section">
+    <h2>Localization in flight</h2>
+    <p>A separate single-aircraft mission ran OpenVINS on a downward-facing camera at 25 Hz and an IMU at 250 Hz. PX4’s EKF2 provided GNSS-aided odometry for guidance. The run logged 7,566 airborne external-vision samples, with a maximum gap of 0.09 s.</p>
+    <p>The scout covered 400 of 400 cells across four sectors, reported both objects and landed. Its 319.3 simulated seconds took 136.4 seconds in the mission loop (2.34× real time) and 182.0 seconds from launch to exit.</p>
+    <figure>
+      <img class="city-photo" src="city/survey-match.png" loading="lazy" alt="Feature matches between a simulated onboard camera image and an independently rendered overhead survey of the city.">
+      <figcaption>Offline localization against a separate overhead survey. SIFT matches associate image features with surveyed 3D points. The gravity direction from EKF2 constrains the camera pose estimate.</figcaption>
+    </figure>
+    <p>Sampling one image every five seconds above 250 m produced 39 images. All 39 registered to the survey. Compared with the simulated camera center at exposure, the 95th-percentile position error was 1.21 m and the maximum was 1.86 m. These estimates were evaluated after flight.</p>
+  </section>
+  <section class="paper-section" id="arena">
+    <h2>Collective perception in the arena</h2>
+    <p>Four simulated X500 quadrotors fly over a floor of 400 two-color tiles. Each aircraft must identify the majority color and return to its pad. A vote requires 201 distinct tiles of one color. Observations from neighbors count once per tile, so sharing can spare an aircraft a second visit to ground a teammate has already inspected.</p>
+    <p>The nearest-unseen planner favors a short trip to a new tile. The distance-and-novelty planner also considers how much new ground a visit could reveal. With the latter planner, median time to the last landing fell from 481.5 seconds with silent radios to 165 seconds at 64 kb/s.</p>
+    <div class="table-wrap"><table><caption>Distance-and-novelty planner across the same three fields, including runs with missed checks</caption>
+      <thead><tr><th scope="col">Radio bandwidth</th><th scope="col">Median time to last landing</th></tr></thead>
+      <tbody><tr><th scope="row">512 kb/s</th><td>165 s</td></tr><tr><th scope="row">64 kb/s</th><td>165 s</td></tr><tr><th scope="row">8 kb/s</th><td>204 s</td></tr><tr><th scope="row">Radios silent</th><td>481.5 s</td></tr></tbody>
+    </table></div>
+    <p>The flight benchmark used Flightmare-CUDA and compiled PX4 controllers at 250 Hz. Across 24 flights, 6,103 simulated seconds took 7.86 minutes of wall time, with a median mission loop speed of 18.2× real time. Twenty flights passed every check. In four 8 kb/s flights, packets crossed a scheduled network split. All four teams still voted correctly and landed.</p>
+    <p>A planar grid experiment isolated search and communication using visibility screens and a completion threshold of 396 known tiles per agent. All 60 runs passed their checks. They covered 2,436 simulated seconds in 4.11 minutes of wall time, with a median loop speed of 431.5×. Total wall time includes startup, recording and teardown.</p>
+  </section>
+  <section class="paper-section"><h2>Next question</h2>
+    <p>Can an aircraft learn both where to look and which observations are worth transmitting when bandwidth is limited? The two search planners and the arena sharing experiments provide baselines for that work.</p>
+  </section>
+</main>
 <footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer>
-<script type="module" src="replay.js"></script></body></html>
+<script type="module" src="city.js"></script>
+</body></html>
