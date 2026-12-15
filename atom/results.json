@@ -1,0 +1,812 @@
+{
+  "notes": {
+    "suite": "ManiSkill3 task-0.1, AtoWM-0.0 architecture, corrected PPO evaluation",
+    "units": "Each family has 128 layouts and 256 requests per condition. The two requests per layout share the reset.",
+    "end": "Success on the last step, 50 for single tasks and 100 for sort_two.",
+    "strict": "Terminal success including style on the five style families.",
+    "both": "Layouts with both requests strict.",
+    "by30": "Requests that attained success at least once in steps 1–30.",
+    "ci": "95% paired layout bootstrap interval for the change in terminal success from the preceding stage (fraction).",
+    "sort": "Separate reversed assignment controls. first_goal is the reset destination, first_source_xy and first_pad_xy use proximity at steps 13 and 37.",
+    "forecastPreference": "Fraction of eligible positive segments favoring their own instruction over the paired alternative.",
+    "feedback": "Separate five-task test with privileged motion codes. mm is mean end-effector tracking error.",
+    "weights": "SHA-256 of the three evaluated planner checkpoints. directional is the BC checkpoint."
+  },
+  "families": {
+    "ring_choice": {
+      "jepa": {
+        "end": 90,
+        "strict": 90,
+        "both": 24,
+        "by30": 2
+      },
+      "bc": {
+        "end": 176,
+        "strict": 176,
+        "both": 58,
+        "by30": 6
+      },
+      "ppo": {
+        "end": 212,
+        "strict": 212,
+        "both": 87,
+        "by30": 25
+      },
+      "relative": {
+        "end": 175,
+        "strict": 175,
+        "both": 71,
+        "by30": 25
+      },
+      "direct": {
+        "end": 207,
+        "strict": 207,
+        "both": 85,
+        "by30": 32
+      },
+      "swapped": {
+        "end": 2,
+        "strict": 2,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 250,
+        "strict": 250,
+        "both": 125,
+        "by30": 14
+      },
+      "front": {
+        "end": 133,
+        "strict": 133,
+        "both": 39,
+        "by30": 10
+      },
+      "swap_intent": {
+        "end": 20,
+        "strict": 20,
+        "both": 0,
+        "by30": 0
+      },
+      "swap_clause": {
+        "end": 177,
+        "strict": 177,
+        "both": 58,
+        "by30": 22
+      }
+    },
+    "PickCube": {
+      "jepa": {
+        "end": 60,
+        "strict": 52,
+        "both": 15,
+        "by30": 2
+      },
+      "bc": {
+        "end": 169,
+        "strict": 161,
+        "both": 67,
+        "by30": 10
+      },
+      "ppo": {
+        "end": 195,
+        "strict": 153,
+        "both": 59,
+        "by30": 16
+      },
+      "relative": {
+        "end": 204,
+        "strict": 155,
+        "both": 55,
+        "by30": 14
+      },
+      "direct": {
+        "end": 202,
+        "strict": 148,
+        "both": 50,
+        "by30": 15
+      },
+      "swapped": {
+        "end": 194,
+        "strict": 12,
+        "both": 0,
+        "by30": 17
+      },
+      "teacher": {
+        "end": 234,
+        "strict": 223,
+        "both": 104,
+        "by30": 4
+      }
+    },
+    "StackCube": {
+      "jepa": {
+        "end": 87,
+        "strict": 71,
+        "both": 16,
+        "by30": 0
+      },
+      "bc": {
+        "end": 181,
+        "strict": 159,
+        "both": 57,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 182,
+        "strict": 168,
+        "both": 69,
+        "by30": 0
+      },
+      "relative": {
+        "end": 184,
+        "strict": 150,
+        "both": 50,
+        "by30": 0
+      },
+      "direct": {
+        "end": 193,
+        "strict": 171,
+        "both": 61,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 188,
+        "strict": 8,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 227,
+        "strict": 220,
+        "both": 98,
+        "by30": 0
+      }
+    },
+    "PushCube": {
+      "jepa": {
+        "end": 256,
+        "strict": 232,
+        "both": 104,
+        "by30": 256
+      },
+      "bc": {
+        "end": 256,
+        "strict": 235,
+        "both": 107,
+        "by30": 256
+      },
+      "ppo": {
+        "end": 256,
+        "strict": 229,
+        "both": 102,
+        "by30": 256
+      },
+      "relative": {
+        "end": 256,
+        "strict": 208,
+        "both": 84,
+        "by30": 256
+      },
+      "direct": {
+        "end": 256,
+        "strict": 226,
+        "both": 99,
+        "by30": 256
+      },
+      "swapped": {
+        "end": 256,
+        "strict": 13,
+        "both": 0,
+        "by30": 256
+      },
+      "teacher": {
+        "end": 256,
+        "strict": 254,
+        "both": 126,
+        "by30": 252
+      }
+    },
+    "PullCube": {
+      "jepa": {
+        "end": 256,
+        "strict": 224,
+        "both": 97,
+        "by30": 212
+      },
+      "bc": {
+        "end": 256,
+        "strict": 245,
+        "both": 117,
+        "by30": 205
+      },
+      "ppo": {
+        "end": 256,
+        "strict": 246,
+        "both": 118,
+        "by30": 248
+      },
+      "relative": {
+        "end": 256,
+        "strict": 246,
+        "both": 118,
+        "by30": 244
+      },
+      "direct": {
+        "end": 256,
+        "strict": 243,
+        "both": 115,
+        "by30": 245
+      },
+      "swapped": {
+        "end": 256,
+        "strict": 3,
+        "both": 0,
+        "by30": 251
+      },
+      "teacher": {
+        "end": 256,
+        "strict": 251,
+        "both": 123,
+        "by30": 248
+      }
+    },
+    "PlaceSphere": {
+      "jepa": {
+        "end": 147,
+        "strict": 126,
+        "both": 31,
+        "by30": 0
+      },
+      "bc": {
+        "end": 196,
+        "strict": 183,
+        "both": 69,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 233,
+        "strict": 217,
+        "both": 91,
+        "by30": 0
+      },
+      "relative": {
+        "end": 220,
+        "strict": 177,
+        "both": 63,
+        "by30": 0
+      },
+      "direct": {
+        "end": 228,
+        "strict": 211,
+        "both": 88,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 225,
+        "strict": 5,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 217,
+        "strict": 210,
+        "both": 87,
+        "by30": 0
+      }
+    },
+    "object_choice": {
+      "jepa": {
+        "end": 100,
+        "strict": 100,
+        "both": 22,
+        "by30": 0
+      },
+      "bc": {
+        "end": 215,
+        "strict": 215,
+        "both": 89,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 207,
+        "strict": 207,
+        "both": 84,
+        "by30": 1
+      },
+      "relative": {
+        "end": 235,
+        "strict": 235,
+        "both": 108,
+        "by30": 0
+      },
+      "direct": {
+        "end": 186,
+        "strict": 186,
+        "both": 70,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 5,
+        "strict": 5,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      }
+    },
+    "support_choice": {
+      "jepa": {
+        "end": 231,
+        "strict": 231,
+        "both": 104,
+        "by30": 0
+      },
+      "bc": {
+        "end": 232,
+        "strict": 232,
+        "both": 106,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 223,
+        "strict": 223,
+        "both": 102,
+        "by30": 0
+      },
+      "relative": {
+        "end": 229,
+        "strict": 229,
+        "both": 108,
+        "by30": 0
+      },
+      "direct": {
+        "end": 221,
+        "strict": 221,
+        "both": 103,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 3,
+        "strict": 3,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 254,
+        "strict": 254,
+        "both": 126,
+        "by30": 0
+      },
+      "front": {
+        "end": 216,
+        "strict": 216,
+        "both": 97,
+        "by30": 0
+      },
+      "swap_intent": {
+        "end": 15,
+        "strict": 15,
+        "both": 0,
+        "by30": 0
+      },
+      "swap_clause": {
+        "end": 207,
+        "strict": 207,
+        "both": 87,
+        "by30": 0
+      }
+    },
+    "bin_choice": {
+      "jepa": {
+        "end": 164,
+        "strict": 164,
+        "both": 53,
+        "by30": 0
+      },
+      "bc": {
+        "end": 188,
+        "strict": 188,
+        "both": 68,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 213,
+        "strict": 213,
+        "both": 89,
+        "by30": 0
+      },
+      "relative": {
+        "end": 213,
+        "strict": 213,
+        "both": 87,
+        "by30": 0
+      },
+      "direct": {
+        "end": 219,
+        "strict": 219,
+        "both": 93,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 3,
+        "strict": 3,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 228,
+        "strict": 228,
+        "both": 103,
+        "by30": 0
+      },
+      "front": {
+        "end": 209,
+        "strict": 209,
+        "both": 82,
+        "by30": 0
+      },
+      "swap_intent": {
+        "end": 14,
+        "strict": 14,
+        "both": 0,
+        "by30": 0
+      },
+      "swap_clause": {
+        "end": 211,
+        "strict": 211,
+        "both": 87,
+        "by30": 0
+      }
+    },
+    "pad_choice": {
+      "jepa": {
+        "end": 255,
+        "strict": 255,
+        "both": 127,
+        "by30": 0
+      },
+      "bc": {
+        "end": 255,
+        "strict": 255,
+        "both": 127,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      },
+      "relative": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      },
+      "direct": {
+        "end": 255,
+        "strict": 255,
+        "both": 127,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 0,
+        "strict": 0,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      },
+      "front": {
+        "end": 130,
+        "strict": 130,
+        "both": 2,
+        "by30": 0
+      },
+      "swap_intent": {
+        "end": 9,
+        "strict": 9,
+        "both": 0,
+        "by30": 0
+      },
+      "swap_clause": {
+        "end": 235,
+        "strict": 235,
+        "both": 107,
+        "by30": 0
+      }
+    },
+    "obstacle_route": {
+      "jepa": {
+        "end": 212,
+        "strict": 212,
+        "both": 101,
+        "by30": 0
+      },
+      "bc": {
+        "end": 171,
+        "strict": 171,
+        "both": 79,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 185,
+        "strict": 185,
+        "both": 88,
+        "by30": 0
+      },
+      "relative": {
+        "end": 187,
+        "strict": 187,
+        "both": 89,
+        "by30": 0
+      },
+      "direct": {
+        "end": 185,
+        "strict": 185,
+        "both": 85,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 1,
+        "strict": 1,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 241,
+        "strict": 241,
+        "both": 113,
+        "by30": 0
+      }
+    },
+    "sort_two": {
+      "jepa": {
+        "end": 149,
+        "strict": 149,
+        "both": 61,
+        "by30": 0
+      },
+      "bc": {
+        "end": 221,
+        "strict": 221,
+        "both": 100,
+        "by30": 0
+      },
+      "ppo": {
+        "end": 222,
+        "strict": 222,
+        "both": 98,
+        "by30": 0
+      },
+      "relative": {
+        "end": 133,
+        "strict": 133,
+        "both": 19,
+        "by30": 0
+      },
+      "direct": {
+        "end": 128,
+        "strict": 128,
+        "both": 10,
+        "by30": 0
+      },
+      "swapped": {
+        "end": 0,
+        "strict": 0,
+        "both": 0,
+        "by30": 0
+      },
+      "teacher": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      },
+      "front": {
+        "end": 222,
+        "strict": 222,
+        "both": 96,
+        "by30": 0
+      },
+      "swap_intent": {
+        "end": 0,
+        "strict": 0,
+        "both": 0,
+        "by30": 0
+      },
+      "swap_clause": {
+        "end": 221,
+        "strict": 221,
+        "both": 98,
+        "by30": 0
+      },
+      "cross": {
+        "end": 0,
+        "strict": 0,
+        "both": 0,
+        "by30": 0
+      },
+      "cross_direct": {
+        "end": 0,
+        "strict": 0,
+        "both": 0,
+        "by30": 0
+      },
+      "expert": {
+        "end": 256,
+        "strict": 256,
+        "both": 128,
+        "by30": 0
+      }
+    }
+  },
+  "weights": {
+    "jepa": "6e0cdaa8276fab32f85cd84d66800ac9d229559a00c6648efef79ac6e7a2d7df",
+    "directional": "c6d9c7c2dddb46552ad5b6903ef776f2639a7fbdab320bea5b19f4db8af41323",
+    "ppo3d": "1725d7f780603ffe88ccaa57dcb78598cee92178af9e29a81323c6144951ead3"
+  },
+  "sort": {
+    "ppo": {
+      "first_source_xy": 256,
+      "first_pad_xy": 256,
+      "end": 222,
+      "original_assignment": 222,
+      "habitual_pair": 256,
+      "first_goal": 256
+    },
+    "direct": {
+      "first_source_xy": 161,
+      "first_pad_xy": 160,
+      "end": 128,
+      "original_assignment": 128,
+      "habitual_pair": 255,
+      "first_goal": 157
+    },
+    "cross": {
+      "first_source_xy": 17,
+      "first_pad_xy": 239,
+      "end": 0,
+      "original_assignment": 13,
+      "habitual_pair": 256,
+      "first_goal": 239
+    },
+    "cross_direct": {
+      "first_source_xy": 128,
+      "first_pad_xy": 128,
+      "end": 0,
+      "original_assignment": 112,
+      "habitual_pair": 256,
+      "first_goal": 128
+    },
+    "expert": {
+      "first_source_xy": 256,
+      "first_pad_xy": 256,
+      "end": 256,
+      "original_assignment": 0,
+      "habitual_pair": 0
+    }
+  },
+  "physics": {
+    "loss": 0.19328410923480988,
+    "ar": 0.006442341022193432,
+    "inverse_acc": 0.9459868222475052,
+    "h5": 0.008990293135866523,
+    "vs_static": 0.9861857941872569,
+    "vs_swap": 0.9496506726292657
+  },
+  "forecastPreference": 0.9179902672767639,
+  "grounding": {
+    "ring_choice": {
+      "choice": 0.9290364980697632,
+      "both": 0.8880208730697632,
+      "all_six": 0.53125,
+      "mm": 19.623422622680664
+    },
+    "support_choice": {
+      "choice": 0.9765625,
+      "both": 0.953125,
+      "all_six": 0.7734375,
+      "mm": 7.731781959533691
+    },
+    "bin_choice": {
+      "choice": 0.9765625,
+      "both": 0.953125,
+      "all_six": 0.734375,
+      "mm": 5.434639930725098
+    },
+    "pad_choice": {
+      "choice": 0.98046875,
+      "both": 0.9609375,
+      "all_six": 0.7890625,
+      "mm": 9.268749237060547
+    },
+    "sort_two": {
+      "choice": 0.9134114980697632,
+      "both": 0.8268229365348816,
+      "all_six": 0.171875,
+      "mm": 17.71045684814453
+    }
+  },
+  "feedback": {
+    "PickCube": {
+      "clean": {
+        "count": 241,
+        "n": 256,
+        "mm": 1.0984529256820679
+      },
+      "kick": {
+        "count": 236,
+        "n": 256,
+        "mm": 2.8617475032806396
+      }
+    },
+    "StackCube": {
+      "clean": {
+        "count": 223,
+        "n": 256,
+        "mm": 2.2137835025787354
+      },
+      "kick": {
+        "count": 202,
+        "n": 256,
+        "mm": 3.829179286956787
+      }
+    },
+    "PushCube": {
+      "clean": {
+        "count": 256,
+        "n": 256,
+        "mm": 1.3696609735488892
+      },
+      "kick": {
+        "count": 256,
+        "n": 256,
+        "mm": 3.1688647270202637
+      }
+    },
+    "PullCube": {
+      "clean": {
+        "count": 256,
+        "n": 256,
+        "mm": 1.024493932723999
+      },
+      "kick": {
+        "count": 256,
+        "n": 256,
+        "mm": 2.8065361976623535
+      }
+    },
+    "PlaceSphere": {
+      "clean": {
+        "count": 224,
+        "n": 256,
+        "mm": 1.0806807279586792
+      },
+      "kick": {
+        "count": 225,
+        "n": 256,
+        "mm": 2.8796541690826416
+      }
+    }
+  },
+  "ci": {
+    "bc": [
+      0.14778645833333334,
+      0.18294270833333334
+    ],
+    "ppo": [
+      0.027994791666666668,
+      0.053059895833333336
+    ]
+  }
+}

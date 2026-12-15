@@ -147,6 +147,23 @@ for start, count, gain in [('local',50,.516), ('published',42,.584)]:
 # MicroRTS report: headline table and homepage card match the bundled records.
 report=(ROOT/'microrts/index.html').read_text(encoding='utf-8')
 home=(ROOT/'index.html').read_text(encoding='utf-8')
+assert all(path in pages['index.html'].links for path in ['atom/', 'lestarscream/'])
+atom = ROOT/'atom'
+results = json.loads((atom/'results.json').read_bytes())
+families = results['families']
+assert len(families) == 12
+assert [sum(f[k]['end'] for f in families.values()) for k in ('jepa','bc','ppo')] == [2007,2516,2640]
+assert [sum(f['ppo'][k] for f in families.values()) for k in ('strict','both')] == [2531,1115]
+markers = [f for f in families.values() if 'swap_intent' in f]
+assert len(markers) == 5 and [sum(f[k]['end'] for f in markers) for k in ('ppo','swap_intent')] == [1126,58]
+assert [families['sort_two'][k]['end'] for k in ('ppo','cross','cross_direct','expert')] == [222,0,0,256]
+atom_html = (atom/'index.html').read_text(encoding='utf-8')
+for name, family in families.items():
+    row = next(line for line in atom_html.splitlines() if f'data-task="{name}"' in line)
+    assert ''.join(f'<td>{family[k]["end"]}</td>' for k in ('jepa','bc','ppo','relative','direct')) in row
+for clip in ('sort_two','ring_choice','object_choice'):
+    for ext in ('mp4','gif','poster.jpg'):
+        assert (atom/'clips'/f'{clip}.{ext}').stat().st_size > 0
 assert '<title>Learning under fog of war | Andrew Olvera</title>' in report and '<h1 class="title">Learning under fog of war</h1>' in report
 assert 'World modeling in MicroRTS' in home and 'href="world-modeling/"' in home
 assert all(section in pages['index.html'].ids for section in ['publications','ongoing','reports'])

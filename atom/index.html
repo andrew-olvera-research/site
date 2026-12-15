@@ -3,20 +3,245 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Atom · Andrew Olvera</title>
+  <title>Atom | Language-Conditioned Robotic Manipulation</title>
+  <meta name="description" content="Can a robot use familiar words in a new combination? A ManiSkill3 study of Atom’s vision-language-action adapter, world model and feedback controller.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="../assets/navigation.css">
+  <link rel="stylesheet" href="atom.css">
 </head>
 <body>
-  <a class="skip" href="#top">Skip to content</a>
-  <header class="site-bar"><div class="site-bar-inner">
-    <a class="site-name" href="../">Andrew Olvera</a>
-    <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
-  </div></header>
-  <main class="wrap intro" id="top">
-    <h1>Atom</h1>
-    <p class="lead">Project details coming soon.</p>
-  </main>
+<a class="skip" href="#top">Skip to content</a>
+<header class="site-bar"><div class="site-bar-inner">
+  <a class="site-name" href="../">Andrew Olvera</a>
+  <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
+</div></header>
+<main class="wrap" id="top">
+<header class="article-head">
+  <p class="kicker">Research report · Andrew Olvera · December 2026</p>
+  <h1>Atom</h1>
+  <p class="subtitle">Language-conditioned robotic manipulation</p>
+  <p class="lead">The arm has learned to place a red cube on a green pad and a yellow cube on a purple pad. What happens when I ask it to put the red cube on purple?</p>
+</header>
+
+<figure id="replays">
+  <div class="clip-heading">
+    <h2>Same scene, different instructions</h2>
+    <label for="example" hidden>Compare
+      <select id="example">
+        <option value="sort_two">Pad assignments</option>
+        <option value="object_choice">Which cube to pick</option>
+        <option value="ring_choice">Which ring to reach</option>
+      </select>
+    </label>
+  </div>
+  <div id="commands"><strong>Red to green first</strong><strong>Red to purple first</strong></div>
+  <video id="replay" controls playsinline muted loop preload="metadata" width="960" height="360"
+      src="clips/sort_two.mp4" poster="clips/sort_two.poster.jpg" aria-labelledby="commands" aria-describedby="explanation"></video>
+  <figcaption>
+    <p id="explanation" aria-live="polite">Both requests start with red. On the right, the gripper reaches for yellow instead and carries it to purple, a pairing it saw during training.</p>
+    <p class="clip-note">Paired ManiSkill3 simulations · 20 Hz · <a id="gif" href="clips/sort_two.gif" download>Download GIF</a></p>
+  </figcaption>
+</figure>
+
+<nav class="outline" aria-label="On this page">
+  <a href="#experiment">Experiment</a><a href="#atowm">AtoWM</a><a href="#policy">Fine-tuning</a><a href="#results">Results</a><a href="#language">Language tests</a><a href="#sorting">Reversed assignments</a>
+</nav>
+<section class="paper-section" id="experiment">
+  <h2>What does the instruction contribute?</h2>
+  <p>In <a href="../lestarscream/">LeStarscream</a>, I used a learned model of flight to predict how a vehicle would respond to a sequence of actions. Manipulation adds another question. When the same scene admits several successful actions, how does a robot decide which outcome the person wants?</p>
+  <p>I built Atom to separate three decisions. The language adapter interprets the request, a planner chooses a short motion, and a feedback controller adjusts that motion as the gripper moves. I can change the instruction while holding the scene fixed, or intervene on one internal representation at a time.</p>
+  <p>The final policy succeeded on <strong>2,640 of 3,072 requests (85.94%)</strong> in twelve simulated task families. In a separate sorting test it completed <strong>222 of 256</strong> familiar assignments and <strong>0 of 256</strong> reversed assignments. The words were familiar in both tests. The relationship between the objects changed.</p>
+
+  <h3>Two requests for every layout</h3>
+  <p>I restored the same Panda arm and object poses for two instructions. Five families changed how to move while keeping the physical goal fixed. Seven changed an object, destination, route or sequence. The latter make it harder to succeed by ignoring language.</p>
+  <table>
+    <caption>ManiSkill3 · Paired instruction design</caption>
+    <thead><tr><th scope="col">What changes</th><th scope="col">Task families</th><th scope="col">Example contrast</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Movement style</th><td>PickCube, PullCube, StackCube, PlaceSphere, PushCube</td><td>Start slowly or move briskly. Change lift height or clearance.</td></tr>
+      <tr><th scope="row">Source</th><td>Object choice</td><td>Pick the red or yellow cube.</td></tr>
+      <tr><th scope="row">Destination</th><td>Ring, support, bin and pad choice</td><td>Move the same object to green or purple.</td></tr>
+      <tr><th scope="row">Route or order</th><td>Obstacle route, two-cube sort</td><td>Pass left or right. Place red or yellow first.</td></tr>
+    </tbody>
+  </table>
+  <p>I generated six phrasings per request, four using names and two using relative or unique descriptions. Complete prompts differed across splits, but the grammar reused vocabulary and sentence parts. This tests whether familiar language controls behavior in new layouts. It leaves open how the arm would respond to freely written instructions.</p>
+  <details>
+    <summary>Collection, splits and success criteria</summary>
+    <p>I trained the AtoWM-0.0 architecture on the expanded task-0.1 ManiSkill dataset. The training bank contained 9,216 layouts and 18,432 requests. For each request I collected a clean attempt, a recovery attempt and a more strongly disturbed attempt. Together they supplied 2,995,200 transitions. The development and test sets each had 1,536 layouts, with 128 per family.</p>
+    <p>The arm acts at 20 Hz for 50 steps, or 100 for sorting. Terminal success checks the simulator task at the final step. Strict success also checks the requested pace, lift or clearance on the five style tasks. Paired success requires strict success for both requests from the same layout.</p>
+    <p>These are development results from one policy training seed. Five tasks reuse scenes from earlier experiments. I inspected the test results while designing the follow-up language tests. The replays above are fresh, illustrative evaluations of the saved policy in smaller batches. The reported counts come from the archived full evaluation.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="atowm">
+  <p class="kicker">Representation learning</p>
+  <h2>How AtoWM connects words to motion</h2>
+  <p>A failed grasp is useful evidence about physics. It would be a misleading demonstration of what “pick up the cube” means. I used all attempts to learn dynamics and successful, style-matched examples to teach a separate predictor which future an instruction describes.</p>
+  <figure class="architecture">
+    <div class="pathway">
+      <div><b>At reset</b><span>Image and instruction</span></div>
+      <div><b>Frozen SmolVLM2</b><span>Four layers of visual and text features</span></div>
+      <div><b>VLAA</b><span>128-dimensional intent</span></div>
+    </div>
+    <div class="pathway live">
+      <div><b>Every 50 ms</b><span>Live image and hand state</span></div>
+      <div><b>Physical and spatial encoders</b><span>192-dimensional state and four scene tokens</span></div>
+      <div><b>Planner and controller</b><span>64-dimensional motion code, then arm and gripper commands</span></div>
+    </div>
+    <figcaption>The planner reuses the grounded intent from reset. It receives fresh visual features and feedback on every step. The large vision-language model runs once per request.</figcaption>
+  </figure>
+
+  <h3>1. Predict the consequences of applied actions</h3>
+  <p>I adapted <a href="https://arxiv.org/abs/2611.12732">Σ-LeWM</a> to manipulation. Its encoder maps a 64 × 64 RGB image and the hand state to a 192-dimensional vector <i>z</i>. The hand state includes the end-effector position, finger opening and previous command. The dynamics model receives applied actions, including disturbances, and never needs the instruction.</p>
+  <div class="eq">L<sub>physics</sub> = L<sub>next</sub> + α L<sub>rollout</sub> + 0.10 L<sub>backward</sub> + 0.05 L<sub>inverse</sub> + 0.09 R<sub>SIGReg</sub></div>
+  <p>The first two terms predict the next state from observed history and roll forward on the model’s own predictions. The backward term identifies the preceding state given the action and successor. The inverse term identifies the action between two states. SIGReg discourages the encoder from mapping everything to the same vector.</p>
+  <details>
+    <summary>Forecast horizon and physical model checks</summary>
+    <p>I used three observations of history and randomly sampled one to five future steps, up to 250 ms. I increased α from zero to one over 27,744 updates. The predictor learned with masked context and noise on its own forecasts. The contrastive terms use temperature 0.1. The inverse loss excludes other actions with cosine similarity above 0.98.</p>
+    <p>On 6,144 sampled test clips, the selected checkpoint reduced five-step latent error by 98.6% relative to repeating the current state and by 95.0% relative to exchanging controls. It retrieved the correct action in 94.6% of inverse queries. The selected checkpoint at step 194,208 had lower five-step error than the last update at 208,080, despite the last update’s lower combined test loss.</p>
+  </details>
+
+  <h3>2. Learn the meaning of an instruction through its future</h3>
+  <p>The Vision-Language-Action Adapter (VLAA) reads the initial image and three-sentence request through frozen <a href="https://huggingface.co/HuggingFaceTB/SmolVLM2-256M-Video-Instruct">SmolVLM2-256M</a> features. I learned a mixture of layers 6, 15, 24 and 30. Two visual queries attend to a 4 × 4 grid, and two language queries attend to sentence summaries and the final token. A small network maps their outputs to the intent vector <i>c</i>.</p>
+  <p>To train that vector, I asked a predictor to describe where the arm and objects would be over the next 2.5 seconds. Given the starting state and intent, it predicts a mean μ and log variance ℓ for ten future states spaced 250 ms apart.</p>
+  <div class="eq">
+    <div>c = VLAA(image<sub>0</sub>, instruction)</div>
+    <div>(μ, ℓ) = P(z<sub>0</sub>, c)</div>
+    <div>L<sub>intent</sub> = ½ mean<sub>j</sub> [(y<sub>j</sub> − μ<sub>j</sub>)² exp(−ℓ<sub>j</sub>) + ℓ<sub>j</sub>]</div>
+  </div>
+  <p>Here <i>y</i> contains the standardized coordinates of the observed future states. The variance term allows several ways to fulfill a request while penalizing uninformative uncertainty. The targets are detached, so this loss trains the adapter and future predictor without moving the physical encoder toward the requested outcome.</p>
+  <p>As the physical encoder learned, I refreshed the future targets after each block. I then froze the best physical checkpoint and finished fitting the language branch against fixed targets. On eligible test segments, the predictor assigned higher likelihood to the recorded future under the matching command than under the other command in <strong>91.8%</strong> of comparisons. This test ends before the arm acts.</p>
+
+  <h3>3. Connect the words to a physical target</h3>
+  <p>A command can identify the green ring without specifying its coordinates. I used three calibrated views at reset to estimate candidate locations. A grounding head combines the intent and a separate representation of the first sentence with the physical state and spatial features. It assigns weights to the default destination, green marker and purple marker.</p>
+  <div class="eq">
+    <div>p̂ = ∑<sub>i=1</sub><sup>3</sup> softmax(r)<sub>i</sub> p<sub>i</sub></div>
+    <div>L<sub>ground</sub> = L<sub>XYZ</sub> + 0.20 L<sub>future</sub> + 0.10 (L<sub>skill</sub> + L<sub>reference</sub>) + 0.25 ∑<sub>k</sub> L<sub>readout,k</sub></div>
+  </div>
+  <p>The head predicts a target point p̂ and learns corrections to the intent, physical state and destination token. I trained a linear readout from each of those three representations to recover the requested point. This lets me measure whether the goal remains accessible after compression.</p>
+  <details>
+    <summary>Grounding supervision and the six-phrasing test</summary>
+    <p>I trained the grounding head for 6,000 updates. The coordinate terms use smooth L1 on positions scaled by ten. The classification terms supervise the skill and reference slot. The future term uses squared error on nine standardized states at ticks 5 through 45. At reset, sorting supervision identifies the first destination.</p>
+    <p>Across 640 layouts in the five marker families, the estimated location was closer to the requested candidate in 95.5% of individual choices. Requiring both requests to be correct under all six phrasings reduced that figure to 60.0% of layouts. For sorting, just 17.2% passed this stronger test.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="policy">
+  <p class="kicker">Fine-tuning</p>
+  <h2>Turning intent into a motion the arm can execute</h2>
+  <p>I used a 2.28M-parameter causal transformer to turn the grounded request into a 64-dimensional motion code. It sees a three-step state and command history, a clock, and four spatial tokens each from the start and the current observation. A separate controller combines the code with the measured hand state to issue three Cartesian motion commands and one gripper command.</p>
+  <p>For sorting, the planner gets a fresh clock and measured state at the second placement. It keeps the original instruction. The system has to remember the requested order and which object belongs at each destination.</p>
+
+  <h3>Motion prediction</h3>
+  <p>A teacher with access to the demonstration’s future supplies a motion code for each tick. I trained the planner to predict that code from information available at execution time. This joint-embedding predictive architecture (JEPA) used 19,812 successful segments, rotating among the six wordings. I selected the checkpoint at 16,200 updates by development code error.</p>
+
+  <h3>Physical behavioral cloning</h3>
+  <p>Small code errors can change whether the fingers close before or after contact. I passed the planner’s codes through the frozen controller and simulated three steps of hand motion. The training loss measured position and finger response while keeping the codes close to the teacher’s. The recorded images supplied the visual history. Future command labels were hidden.</p>
+  <details>
+    <summary>Three-step imitation objective</summary>
+    <div class="eq">L<sub>BC</sub> = mean<sub>t</sub> [√(1 + ‖e<sub>t</sub> / 0.005‖²) − 1 + 0.35 (g<sub>t</sub> / 0.018)² + 100 L<sub>code,t</sub>]</div>
+    <p>The position error <i>e</i> and gripper error <i>g</i> are in metres. The gripper target distinguishes opening to release an object from holding it at a similar width. The code penalty uses smooth L1 with a transition at 0.1. Development tracking loss selected step 6,000 of 7,200.</p>
+  </details>
+
+  <h3>Closed-loop reinforcement learning</h3>
+  <p>I then updated the planner with proximal policy optimization (PPO) in ManiSkill3. The physical encoder, language adapter, spatial network and feedback controller stayed frozen. The planner could adjust how it used those representations after seeing the consequences of its own movements.</p>
+  <p>I ran two batches of 192 simulated episodes per family. Rewards reflected approach, grasp, progress toward the destination and task success. A final bonus required both success and the requested style. The results below use the corrected run, which measures pace from hand travel in all three dimensions.</p>
+  <details>
+    <summary>Controller isolation and compute</summary>
+    <p>To isolate feedback control, I replaced the planner’s predictions with codes extracted from expert motions. Across the twelve families the controller completed 2,931/3,072 requests (95.41%) with this privileged information.</p>
+    <p>A separate five-task tracking test used 1,280 starts. The controller finished 1,200 clean trials (93.75%) and 1,175 disturbed trials (91.80%). Two lateral command pulses disrupted the approach and transfer. Mean end-effector error was 1.36 mm in clean trials and 3.11 mm under disturbance.</p>
+    <p>Counting all modules, including the frozen 256.5M backbone and training heads, gives 277.9M parameters. The feedback model accounts for about 240K. On one RTX 5070 Ti, AtoWM training took about 3.7 hours. The three downstream training stages took about 6.9 minutes combined, excluding dataset preparation and evaluation.</p>
+    <p>In a separate timing test, the native spatial branch took a median 1.09 ms per image, compared with 5.20 ms for live SigLIP plus an adapter. These are warmed, batch-one GPU timings over 200 calls with images already on device. They exclude language processing, simulation, transfer and control.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="results">
+  <p class="kicker">Closed-loop results</p>
+  <h2>What changed after fine-tuning?</h2>
+  <p>Behavioral cloning added 509 terminal successes. PPO added another 124. The improvement varied by task. For obstacle routing, the initial motion predictor still beat both later checkpoints. On object and support choice, PPO gave back some of the gains from cloning.</p>
+  <figure class="chart">
+    <h3>Terminal success across all twelve families</h3>
+    <div class="bar"><span>Motion JEPA</span><span class="track"><i style="width:65.33%"></i></span><b>65.33%</b><small>2,007 / 3,072</small></div>
+    <div class="bar"><span>After cloning</span><span class="track"><i style="width:81.90%"></i></span><b>81.90%</b><small>2,516 / 3,072</small></div>
+    <div class="bar"><span>After PPO</span><span class="track"><i style="width:85.94%"></i></span><b>85.94%</b><small>2,640 / 3,072</small></div>
+    <figcaption>The paired gains were 16.57 percentage points for cloning (95% interval 14.78–18.29) and 4.04 points for PPO (2.80–5.31). I resampled layouts within each family 3,000 times, keeping each pair together. These intervals measure variation across layouts for the selected checkpoints.</figcaption>
+  </figure>
+  <p>Adding the style requirement reduced PPO success to <strong>2,531/3,072 (82.39%)</strong>. Requiring success on both requests reduced it further to <strong>1,115/1,536 layouts (72.59%)</strong>.</p>
+  <div class="table-top">
+    <h3>Task-by-task results</h3>
+    <label hidden for="metric">Count
+      <select id="metric">
+        <option value="end">Terminal successes</option>
+        <option value="strict">Strict successes</option>
+        <option value="both">Both requests correct</option>
+      </select>
+    </label>
+  </div>
+  <table class="counts">
+    <caption id="denominator" aria-live="polite">Terminal successes out of 256 requests per family</caption>
+    <thead><tr><th scope="col">Task family</th><th scope="col">JEPA</th><th scope="col">BC</th><th scope="col">PPO</th><th scope="col">Relative</th><th scope="col">Direct</th></tr></thead>
+    <tbody>
+      <tr data-task="ring_choice"><th scope="row">Ring choice</th><td>90</td><td>176</td><td>212</td><td>175</td><td>207</td></tr>
+      <tr data-task="object_choice"><th scope="row">Object choice</th><td>100</td><td>215</td><td>207</td><td>235</td><td>186</td></tr>
+      <tr data-task="support_choice"><th scope="row">Support choice</th><td>231</td><td>232</td><td>223</td><td>229</td><td>221</td></tr>
+      <tr data-task="bin_choice"><th scope="row">Bin choice</th><td>164</td><td>188</td><td>213</td><td>213</td><td>219</td></tr>
+      <tr data-task="pad_choice"><th scope="row">Pad choice</th><td>255</td><td>255</td><td>256</td><td>256</td><td>255</td></tr>
+      <tr data-task="obstacle_route"><th scope="row">Obstacle route</th><td>212</td><td>171</td><td>185</td><td>187</td><td>185</td></tr>
+      <tr data-task="sort_two"><th scope="row">Two-cube sort</th><td>149</td><td>221</td><td>222</td><td>133</td><td>128</td></tr>
+      <tr data-task="PickCube"><th scope="row">PickCube</th><td>60</td><td>169</td><td>195</td><td>204</td><td>202</td></tr>
+      <tr data-task="StackCube"><th scope="row">StackCube</th><td>87</td><td>181</td><td>182</td><td>184</td><td>193</td></tr>
+      <tr data-task="PushCube"><th scope="row">PushCube</th><td>256</td><td>256</td><td>256</td><td>256</td><td>256</td></tr>
+      <tr data-task="PullCube"><th scope="row">PullCube</th><td>256</td><td>256</td><td>256</td><td>256</td><td>256</td></tr>
+      <tr data-task="PlaceSphere"><th scope="row">PlaceSphere</th><td>147</td><td>196</td><td>233</td><td>220</td><td>228</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">The first three columns use the same named requests. Relative and Direct change the wording for the final PPO policy. Relative uses a held-out variant from the grammar. Direct adds explicit color and position cues or ordered bindings, written after inspecting the model. The latter is exploratory.</p>
+  <details>
+    <summary>Five-task results and the effect of the time limit</summary>
+    <p>On the five style families, the final policy completed 1,122/1,280 requests (87.7%) at step 50. This is a subset of the paired experiment. Counting success at any point within the first 30 steps gives a different picture.</p>
+    <p>By step 30, the arm succeeded on 0/256 StackCube, 256/256 PushCube and 248/256 PullCube requests, averaging 65.6%. The expert stacking routine usually releases the cube around step 38. At step 50, the policy completed 182 stacks.</p>
+    <p>For context, the fine-tuned SmolVLA row in <a href="https://arxiv.org/html/2512.05107v1#S5.T2">STARE-VLA, Table 2</a> averages 63.2% over those three task names. The studies used different training data, task setups and evaluation protocols. This comparison cannot establish which policy is stronger.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="language">
+  <p class="kicker">Interventions</p>
+  <h2>Which part of the request changes the action?</h2>
+  <p>I held the scene and policy fixed and exchanged information between the two requests for that layout. I always scored the arm against the original request. A large drop means the policy used the piece I changed.</p>
+  <figure class="chart interventions">
+    <h3>Five families with two colored destinations</h3>
+    <div class="bar"><span>Original request</span><span class="track"><i style="width:87.97%"></i></span><b>87.97%</b><small>1,126 / 1,280</small></div>
+    <div class="bar"><span>Swap goal clause</span><span class="track"><i style="width:82.11%"></i></span><b>82.11%</b><small>1,051 / 1,280</small></div>
+    <div class="bar"><span>Front view only</span><span class="track"><i style="width:71.09%"></i></span><b>71.09%</b><small>910 / 1,280</small></div>
+    <div class="bar"><span>Swap intent code</span><span class="track"><i style="width:4.53%"></i></span><b>4.53%</b><small>58 / 1,280</small></div>
+    <figcaption>Ring, support, bin, pad and two-cube sorting tasks. The swaps change one input to the grounding head before it computes the final goal. The front-view test restricts only the marker detector.</figcaption>
+  </figure>
+  <p>Swapping the 128-dimensional intent almost eliminated success on the original request. The separate goal clause also mattered, but had a smaller effect. These interventions show which inputs this trained policy relies on. A model trained from the beginning without one input might adapt.</p>
+  <p>Movement style exposed a different failure of the metric. Across the five style families, exchanging the whole instruction barely changed endpoint success, from 87.66% to 87.42%. Yet strict success fell from <strong>79.14% to 3.20%</strong>. The arm could put the object in the right place while following the wrong movement instruction.</p>
+</section>
+
+<section class="paper-section" id="sorting">
+  <p class="kicker">Generalization</p>
+  <h2>The right destination, the wrong cube</h2>
+  <p>In every sorting demonstration, red went to green and yellow went to purple. I varied the order, but the color pairings stayed fixed. At test time I switched only the two pad names. The arm now had to combine familiar objects and destinations in a way it had never practiced.</p>
+  <table>
+    <caption>Ordered sorting · 256 requests per condition</caption>
+    <thead><tr><th scope="col">Instruction</th><th scope="col">First pad<br>identified</th><th scope="col">First cube<br>approached</th><th scope="col">Both placements<br>in order</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Familiar assignments</th><td>256</td><td>256</td><td>222</td></tr>
+      <tr><th scope="row">Reversed assignments</th><td>239</td><td>17</td><td>0</td></tr>
+      <tr><th scope="row">Reversed, direct wording</th><td>128</td><td>128</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">The first pad is the one nearest the predicted goal at reset. The first cube is the one nearest the gripper in the horizontal plane at step 13. The arm can approach a cube without grasping it. The last column requires both placements in the requested order.</p>
+  <p>In the reversed named trials, the gripper was nearest the requested pad at step 37 in 239 cases. In all 256, the nearest cube and pad still formed a familiar pair. A waypoint expert given the reversed targets completed all 256 requests, so the arm could physically perform the task.</p>
+  <p>The <a href="#replays">paired sorting replay</a> shows how the destination can be right while the action is wrong. The instruction asks for red first in both scenes. When the first destination changes to purple, the gripper picks up yellow, the cube that always went there during training.</p>
+  <p>I can’t tell from these trials whether the policy learned a color association or a same-side movement. The training layouts allowed both shortcuts. My next experiment would vary the object side, pad side, assignment and order independently. On each reset I would test both assignments in both orders, then score source choice, destination given the right source, and completion of the full sequence.</p>
+  <p class="links"><a href="results.json" download>Download evaluation results (JSON)</a><a href="../lestarscream/">LeStarscream research report</a></p>
+</section>
+</main>
+<footer class="foot"><div class="wrap"><a href="../">Research index</a><a href="#top">Back to top</a></div></footer>
+<script src="atom.js" defer></script>
 </body>
 </html>

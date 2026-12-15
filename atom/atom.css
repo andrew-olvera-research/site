@@ -1,0 +1,66 @@
+.article-head { padding-bottom: 2rem; }
+.subtitle { font: 500 clamp(1.45rem, 3vw, 2rem)/1.25 var(--serif); color: var(--ink); margin: .4rem 0 0; }
+.clip-heading, .table-top { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.clip-heading h2 { font-size: 1.55rem; }
+.table-top { margin-top: 1.6rem; }
+.table-top h3 { margin: 0; }
+label { font-size: .82rem; color: var(--muted); }
+select { font: 500 .88rem var(--sans); color: var(--ink); background: white; padding: .45rem .5rem; border: 1px solid #b8c4cc; border-radius: 4px; cursor: pointer; margin-left: .25rem; }
+#commands { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: .85rem; font-size: .93rem; }
+#commands strong { font-weight: 600; padding: .55rem; background: var(--wash); color: var(--ink); }
+#commands strong + strong { border-left: 1px solid var(--rule); }
+video { width: 100%; height: auto; display: block; }
+figcaption { margin-top: .85rem; }
+figcaption p { margin: .3rem 0; }
+#explanation { font-size: .95rem; color: var(--body); }
+.outline { display: flex; gap: .45rem 1.25rem; flex-wrap: wrap; margin-top: 1.6rem; padding: 1rem 0; border-top: 1px solid var(--rule); }
+.outline a { font-size: .92rem; }
+.paper-section p { max-width: 79ch; }
+.paper-section h3 { margin-top: 1.75rem; }
+.paper-section .table-top h3 { margin: 0; }
+.paper-section .kicker { margin-bottom: .6rem; }
+.eq { font: 1.16rem/1.8 var(--serif); color: var(--ink); background: #f4f7fa; border-left: 3px solid #7496b5; margin: 1.15rem 0; padding: .75rem 1.2rem; }
+.eq sub, .eq sup { font-size: .72em; }
+details { margin-top: 1rem; border-block: 1px solid var(--rule); }
+details[open] { padding-bottom: 1rem; }
+summary { cursor: pointer; padding: .8rem 0; font-weight: 550; color: var(--link-ink); }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; margin: 1.4rem 0 .7rem; }
+th, td { border-bottom: 1px solid var(--rule); padding: .58rem .65rem; text-align: right; font-weight: 400; line-height: 1.45; }
+thead { background: var(--wash); }
+caption, thead th { color: var(--ink); font-weight: 600; }
+caption { padding-bottom: .6rem; }
+caption, th:first-child, #experiment :is(td, th) { text-align: left; }
+#experiment th:first-child { width: 21%; }
+#experiment td { width: 39.5%; }
+.counts { margin-top: .9rem; }
+.counts caption { font-weight: 400; color: var(--muted); font-size: .85rem; }
+.counts :is(th,td):nth-child(4) { font-weight: 600; color: var(--blue); background: #eef5fc; }
+.chart, .architecture { margin: 1.5rem 0; padding: 1.3rem; border: 1px solid var(--rule); border-radius: 4px; }
+.chart h3 { font-size: 1.3rem; margin: 0 0 1rem; }
+.bar { display: grid; grid-template-columns: 9.5rem 1fr 4.5rem 6rem; align-items: center; gap: .6rem; margin: .65rem 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.bar b, .bar small { text-align: right; }
+.bar b { color: var(--ink); font-weight: 600; }
+.bar small { color: var(--muted); font-size: .84rem; }
+.track { background: #ebf0f4; height: .95rem; }
+.track i { display: block; height: 100%; background: #205883; }
+.interventions .bar:last-of-type i { background: #ad5228; }
+.pathway { display: grid; grid-template-columns: .95fr 1.25fr 1.25fr; gap: 2rem; }
+.pathway + .pathway { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--rule); }
+.pathway div { position: relative; font-size: .88rem; line-height: 1.5; }
+.pathway div:not(:last-child)::after { content: '→'; color: var(--muted); position: absolute; right: -1.55rem; top: -.3rem; font-size: 1.3rem; }
+.pathway b { display: block; color: var(--blue); margin-bottom: .22rem; }
+.live b { color: #934622; }
+@media (max-width: 650px) {
+  .chart, .architecture { padding: .9rem; }
+  .bar { grid-template-columns: 1fr auto auto; gap: .2rem .5rem; font-size: .84rem; }
+  .track { grid-area: 2 / 1 / 3 / 4; height: .7rem; }
+  .bar small { font-size: .76rem; }
+  .pathway { display: block; }
+  .pathway div { margin-bottom: .4rem; }
+  .pathway div:not(:last-child)::after { content: none; }
+  .pathway b { display: inline; margin-right: .4rem; }
+  table { font-size: clamp(.7rem, 3vw, .87rem); }
+  th, td { padding: .45rem .2rem; }
+  #commands { font-size: .82rem; }
+  .eq { font-size: 1rem; padding: .6rem .75rem; }
+}
