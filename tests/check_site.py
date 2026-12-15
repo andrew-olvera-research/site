@@ -85,6 +85,30 @@ for course in courses:
         assert len(t['pos']) == len(t['quat']) == len(t['passed'])
         assert abs((len(t['pos'])-1)*t['dt']-e['seconds']) < 1e-6
         assert t['passed'][-1] == e['gates']
+# LeStarscream compares three ways to fly the same checkpoint. Pair by course and noise.
+less = ROOT/'lestarscream'
+with (less/'races.csv').open(newline='') as f:
+    races = list(csv.DictReader(f))
+assert len(races) == len({(r['profile'], r['course'], r['trial']) for r in races}) == 1440
+assert [sum(int(r[k]) for r in races) for k in ['starscream','policy','imagined','physical']] == [644,820,818,914]
+nominal_id = [r for r in races if r['profile']=='nominal' and r['course'].startswith('id-')]
+assert [sum(int(r[k]) for r in nominal_id) for k in ['starscream','bc','policy']] == [256,221,317]
+evidence = json.loads((less/'representations.json').read_bytes())
+assert round(evidence['axis']['scaled']['auc'],3) == .963
+assert round(evidence['geometry']['observed_z']['matched_3'][1],3) == .849
+examples = list((less/'assets/publication').iterdir())
+assert len(examples) == 6
+for course in examples:
+    runs = [json.loads(path.read_bytes()) for path in course.glob('*.json')]
+    assert {r['policy'] for r in runs} == {'plain','physical','imagined'}
+    assert len({(r['track_sha256'],r['episode']['action_noise_identity']) for r in runs}) == 1
+    for run in runs:
+        e, t = run['episode'], run['trajectory']
+        assert run['course'] == course.name and run['checkpoint_sha256'] == evidence['LeStarscream']['checkpoint_sha256']
+        row, = [r for r in races if r['profile']=='nominal' and r['course']==course.name and int(r['noise_id'])==e['action_noise_identity']]
+        assert int(row['policy' if run['policy']=='plain' else run['policy']]) == e['clean']
+        assert len(t['pos']) == len(t['quat']) == len(t['passed'])
+        assert abs((len(t['pos'])-1)*t['dt']-e['seconds']) < 1e-6 and t['passed'][-1]==e['gates']
 # Split-S uses a gate-to-gate lap clock distinct from time since reset.
 optimal = ROOT/'starscream-optimal'
 available = {path.stem for path in (optimal/'flights').glob('*.json')}

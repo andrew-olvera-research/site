@@ -3,20 +3,314 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LeStarscream · Andrew Olvera</title>
+  <title>LeStarscream | Latent World Models and Deliberative Control</title>
+  <meta name="description" content="Can a quadrotor use a learned world model to improve a racing line? Paired flights and experiments on motion codes, latent states and goal-indexed representations.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/portfolio.css">
+  <link rel="stylesheet" href="../starscream/publication.css">
   <link rel="stylesheet" href="../assets/navigation.css">
+  <link rel="stylesheet" href="report.css">
 </head>
 <body>
-  <a class="skip" href="#top">Skip to content</a>
-  <header class="site-bar"><div class="site-bar-inner">
-    <a class="site-name" href="../">Andrew Olvera</a>
-    <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
-  </div></header>
-  <main class="wrap intro" id="top">
-    <h1>LeStarscream</h1>
-    <p class="lead">Project details coming soon.</p>
-  </main>
+<a class="skip" href="#top">Skip to content</a>
+<header class="site-bar"><div class="site-bar-inner">
+  <a class="site-name" href="../">Andrew Olvera</a>
+  <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
+</div></header>
+<main class="wrap" id="top">
+<header class="article-head">
+  <p class="kicker">Research report · Andrew Olvera · December 2026</p>
+  <h1>LeStarscream<span class="subtitle">Latent world models and deliberative control</span></h1>
+  <p class="lead">A quadrotor can clear a gate and still leave itself too little room to turn. Can it use the next few hundred milliseconds of imagined flight to decide when to change its plan?</p>
+</header>
+<nav class="paper-outline" aria-label="On this page">
+  <a href="#compare">Flights</a><a href="#world">World model</a><a href="#racing">Racing results</a><a href="#motion">Motion codes</a><a href="#goal">Two-gate objective</a><a href="#geometry">Representation analysis</a>
+</nav>
+<section class="paper-section opening">
+  <h2>What should the planner reconsider?</h2>
+  <p>In <a href="../starscream/">Starscream</a>, I separated the choice of a motion from the feedback control needed to execute it. A planner that learned to predict expert motion retained some of that knowledge after reinforcement learning. But its advantage narrowed as course geometry moved further from the training distribution.</p>
+  <p>That raised a question about how to compose the motions the controller already knew. A policy can learn a good first answer during training. At an unfamiliar turn, could it spend more computation comparing a few alternatives before committing to one?</p>
+  <p>I found a gap between predicting an outcome and improving it. Across 1,440 paired simulations, the learned policy finished <strong>820</strong> laps cleanly. Searching with a learned forecast alone gave <strong>818</strong>. Adding a simulator to screen candidate motions gave <strong>914</strong>. I wanted to understand what information each representation made available to that decision.</p>
+</section>
+
+<section id="compare" aria-labelledby="compare-title">
+<div class="compare-head"><div>
+  <h2 id="compare-title">Three decisions at the same turn</h2>
+  <p>On Near-000, pause just before 3.85 s. The policy alone stops after three crossings. With a simulator to test its options, the same policy completes the lap in 7.08 s.</p>
+</div><label class="course-label" for="course">Nominal flight
+<select id="course">
+  <option value="near-000">Near-000 · mean action</option>
+  <option value="near-001">Near-001 · sample 8</option>
+  <option value="near-012">Near-012 · mean action</option>
+  <option value="near-013">Near-013 · sample 1</option>
+  <option value="near-015">Near-015 · sample 6</option>
+  <option value="near-019">Near-019 · mean action</option>
+</select></label></div>
+<div class="comparison">
+<div class="panels">
+<div class="panel"><label for="left-policy">Left method</label><select id="left-policy"><option value="physical">Simulator-assisted</option><option value="plain">Policy alone</option><option value="imagined">Model-only search</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
+<div class="panel"><label for="right-policy">Right method</label><select id="right-policy" data-default="plain"></select><div class="flight" id="right-flight"></div><p class="metrics" id="right-readout"></p></div>
+</div>
+<div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
+</div><p id="load-status" role="status"></p>
+<noscript>Enable JavaScript to compare the recorded flights.</noscript>
+<p class="figure-note">These six examples illustrate changes in outcome on courses with a mild geometric shift. Try model-only search against the policy on Near-001, then Near-012. All three methods share the same checkpoint, course and action-noise sequence within each example.</p>
+</section>
+
+<section class="paper-section" id="world">
+  <p class="kicker">01 · State prediction</p>
+  <h2>What does an action change?</h2>
+  <p>At 130 Hz, two consecutive observations can look almost identical even after a sharp change in thrust. I grouped 13 control ticks into a 100 ms step. Each step keeps the order of all 13 applied commands, so braking early and braking late remain different inputs.</p>
+  <p>I pretrained three model sizes on a corpus of 100 million simulated transitions. It includes ordinary racing, recovery attempts, perturbed flights and branches where different commands were applied from the same starting state.</p>
+  <p>I adapted <a href="https://arxiv.org/abs/2611.12732">Σ-LeWM</a> to state-based flight. The encoder sees the vehicle relative to the active gate, its orientation and velocities, rotor speeds, and the next two gate apertures. The 10M model masks the previous command in this observation. Its seven-layer causal transformer uses up to three state and action pairs.</p>
+  <div class="equations" aria-label="State encoder and transition model">
+    <div><i>z</i><sub>k</sub> = E(<i>o</i><sub>13k</sub>) <span class="dim">∈ ℝ<sup>256</sup></span></div>
+    <div><i>U</i><sub>k</sub> = (<i>u</i><sub>13k</sub>, …, <i>u</i><sub>13k+12</sub>) <span class="dim">∈ ℝ<sup>13 × 4</sup></span></div>
+    <div>ẑ<sub>k+1</sub> = F((<i>z</i><sub>j</sub>, <i>U</i><sub>j</sub>)<sub>j=k−2…k</sub>)</div>
+  </div>
+  <p>Each command specifies collective thrust and three body rates. The state <i>z</i> represents where the vehicle is now. A separate 64-dimensional motion code <i>c</i> tells the feedback controller what to do. The world model predicts the effect of the commands the controller actually applies.</p>
+
+  <h3>Adapting the Σ-LeWM objective</h3>
+  <p><a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> trains a forward predictor while regularizing the distribution of encoded states. The <a href="https://github.com/zuxinrui/sigma-lewm">Σ-LeWM formulation</a> also asks which earlier state and which action belong to a transition. For a flight step from z to z′ under commands U, the three terms in the S-information are</p>
+  <div class="equations">Σ(z, U, z′) = I(z′ ; z, U) + I(z ; z′, U) + I(U ; z, z′)</div>
+  <p>Each mutual information term asks how much the other two variables tell us about the third. I used prediction losses as practical training signals and added a rollout term for the errors that accumulate when the model uses its own forecasts.</p>
+  <div class="equations">
+    <div>L<sub>Σ</sub> = L<sub>forward</sub> + 0.09 R<sub>SIGReg</sub>(Z) + 0.10 L<sub>backward</sub> + 0.05 L<sub>inverse</sub></div>
+    <div>L<sub>flight</sub> = L<sub>Σ</sub> + α L<sub>rollout</sub></div>
+  </div>
+  <p>The coefficients are from the flight run. The forward term predicts one step from observed history. For the rollout term I start with one observation and feed back predicted states for a randomly sampled one to five steps. This exposes the predictor to its own errors for up to half a second.</p>
+  <details>
+    <summary>Loss definitions and sampling</summary>
+    <p>Let <i>D</i>(a,b) = ‖a − sg(b)‖² / 256, where sg stops gradients through the target. Angle brackets average valid steps. The rollout horizon <i>H</i> is uniform on {1, …, 5}.</p>
+    <div class="equations">
+      <div>L<sub>forward</sub> = ⟨D(ẑ<sub>k+1</sub>, z<sub>k+1</sub>)⟩</div>
+      <div>L<sub>rollout</sub> = 𝔼<sub>H</sub> ⟨D(ẑ<sub>k+h | k</sub>, z<sub>k+h</sub>)⟩<sub>1 ≤ h ≤ H</sub></div>
+    </div>
+    <p>I ramped α from zero to one over 32,768 clips, dropped 10% of observed history tokens during one-step training and added increasing noise to predicted states during rollout. SIGReg encourages random one-dimensional projections of the batch to follow a standard normal distribution. A constant representation would fail that test.</p>
+    <p>For a valid transition <i>i</i>, the backward score compares a projection of the successor and command block with a projection of the predecessor. The inverse score compares the two states with the command block. Both use learned projections and cosine similarity divided by 0.1.</p>
+    <div class="equations">
+      <div>B<sub>ij</sub> = cos(b(z′<sub>i</sub>, U<sub>i</sub>), g(z<sub>j</sub>)) / 0.1</div>
+      <div>I<sub>ij</sub> = cos(a(z<sub>i</sub>, z′<sub>i</sub>), q(U<sub>j</sub>)) / 0.1</div>
+      <div>L<sub>backward</sub> = ⟨½ [log ∑<sub>j≠i</sub> exp B<sub>ij</sub> + log ∑<sub>j≠i</sub> exp B<sub>ji</sub>] − B<sub>ii</sub>⟩</div>
+      <div>L<sub>inverse</sub> = ⟨log ∑<sub>j∈Aᵢ</sub> exp I<sub>ij</sub> − I<sub>ii</sub>⟩</div>
+    </div>
+    <p>The backward denominators exclude the matching pair. The inverse set A<sub>i</sub> includes the match and excludes other command blocks with normalized cosine above 0.98. Invalid steps after an episode ends contribute to neither comparison.</p>
+    <p>The 100 million simulated transitions span 20 collection blocks. Each batch of 256 combines two groups of 96 parent clips and 32 branches from distinct starting states. Parent sampling tempers the influence of frequent course families. Branch sampling includes cases where actions change failure or gate count.</p>
+  </details>
+
+  <h3>Can the encoder support control on its own?</h3>
+  <p>I first froze the encoder and trained a direct racing policy without using the predictor at decision time. Pooling nominal and perturbed tests, the 2M encoder beat learning from scratch both inside and outside the training distribution. The result depended on model size and test conditions.</p>
+  <table>
+    <caption>Preliminary direct-control experiment · Clean laps</caption>
+    <thead><tr><th scope="col">Policy input</th><th scope="col">In distribution</th><th scope="col">Near shift</th><th scope="col">Outer shift</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Learned from scratch</th><td>142 / 720</td><td>0 / 360</td><td>1 / 360</td></tr>
+      <tr><th scope="row">Frozen 2M</th><td>152 / 720</td><td>34 / 360</td><td>25 / 360</td></tr>
+      <tr><th scope="row">Frozen 10M</th><td>180 / 720</td><td>4 / 360</td><td>8 / 360</td></tr>
+      <tr><th scope="row">Frozen 30M</th><td>139 / 720</td><td>0 / 360</td><td>0 / 360</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">One training seed, with validation selecting a different step for each policy. On nominal in-distribution courses alone, scratch finished 92/360 and the 2M policy finished 78/360. The frozen policies masked the previous command, while the scratch policy could use it.</p>
+</section>
+
+<section class="paper-section" id="racing">
+  <p class="kicker">02 · Closed-loop racing</p>
+  <h2>Putting the motion planner back in the loop</h2>
+  <p>I gave the planner the frozen 10M state and the last command it issued. It learned to predict an expert motion code, then practiced through a feedback controller that maps the state and that code to a new command.</p>
+  <div class="equations">
+    <div>c<sub>t</sub> = π(z<sub>t</sub>, u<sub>t−1</sub><sup>issued</sup>) <span class="dim">∈ ℝ<sup>64</sup></span></div>
+    <div>u<sub>t</sub><sup>issued</sup> = C(z<sub>t</sub>, c<sub>t</sub>) <span class="dim">at 130 Hz</span></div>
+  </div>
+  <p>I trained the planner on 1.75 million expert windows. During behavioral cloning, I compared the motion it produced over 52 ticks with the reference trajectory. I then used proximal policy optimization to refine the motion choices. The encoder and controller stayed frozen during racing RL.</p>
+  <p>On nominal in-distribution courses, the cloned policy finished 221/360 laps cleanly. Racing RL brought it to <strong>317/360 (88.1%)</strong>. The original Starscream checkpoint finished <strong>256/360 (71.1%)</strong>. That last comparison spans two complete systems, each selected on training courses.</p>
+  <figure class="experiment" id="counts" hidden>
+    <div class="controls">
+      <label>Vehicle model<select id="profile"><option value="">Both profiles</option><option value="nominal">Nominal</option><option value="perturbed">Perturbed</option></select></label>
+      <label>Course geometry<select id="band"><option value="">All courses</option><option value="id">In distribution</option><option value="near">Near shift</option><option value="outer">Outer shift</option></select></label>
+    </div>
+    <div id="race-bars"></div>
+    <figcaption id="changes" aria-live="polite"></figcaption>
+  </figure>
+  <p>Across all 1,440 starts, LeStarscream completed <strong>27.3% more clean laps</strong> than Starscream. Simulator-assisted search lifted that relative gain to <strong>41.9%</strong>. Compared with the same LeStarscream policy without search, the simulator rescued 105 attempts and lost 11. Model-only search rescued 47 and lost 49.</p>
+  <details>
+    <summary>Course split, perturbations and search budget</summary>
+    <p>I used 40 in-distribution courses, 20 with a mild geometric shift and 20 with a larger shift. Each course had one mean-action flight and eight sampled flights in each profile. Every comparison pairs course, trial and action noise. A clean lap requires all gates in order and a return through the first gate from the original start within the 90 s simulation limit.</p>
+    <p>The perturbed profile varied mass and thrust mapping by ±5% and motor time constant by ±10%. It added estimator bias, drift, one tick of estimation delay and one tick of actuation delay. Both profiles used the same course geometry.</p>
+    <p>Every 100 ms the search could reconsider a risky approach. It kept the policy plan, sampled 15 corrections and used the local latent response to propose 16 more. Each correction acted for 200 ms of a 500 ms forecast. The controller committed to the first 100 ms before replanning. Model-only search interpolated controls between predicted states. The simulator-assisted version screened candidates with nominal physics and used a learned outcome estimate to rank alternatives.</p>
+    <p>Relative to the unmodified policy, simulator assistance added 6.53 percentage points (95% bootstrap interval +3.91 to +9.38). Model-only search changed completion by −0.14 points (−1.67 to +1.46). I resampled 40 course groups, keeping related layouts and both profiles together. This benchmark had already informed development. The intervals describe course variation for one checkpoint.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="motion">
+  <p class="kicker">03 · Motion-code geometry</p>
+  <h2>Which changes can the controller execute?</h2>
+  <p>Searching every coordinate of a new motion code at every tick would mean choosing 832 numbers for just 100 ms of flight. I instead took eight principal directions from recorded motion codes. Two sets of eight coefficients specify the beginning and end of a correction. I interpolated between them while the controller continued to respond to the vehicle.</p>
+  <p>Let <i>v</i> be those 16 coefficients. I forecast the state 500 ms ahead, changing the requested motion only over the first 100 ms. Near the unmodified plan, the derivative <i>J</i> tells me which small edits should move the predicted state the most.</p>
+  <div class="equations">
+    <div>J = ∂ẑ<sub>500 ms</sub> / ∂v &nbsp; at v = 0</div>
+    <div>‖Δẑ‖² ≈ Δv<sup>⊤</sup> J<sup>⊤</sup>J Δv</div>
+  </div>
+  <p>I measured each column with opposite perturbations of size 0.1. Then I repeated the perturbations in the simulator. If <i>V</i> contains the model’s leading right singular vectors and <i>P</i> is the measured response, the share captured is ‖PV‖²<sub>F</sub> / ‖P‖²<sub>F</sub>.</p>
+  <figure class="experiment" id="response" hidden>
+    <div class="controls">
+      <label>Leading directions<select id="directions"><option value="1">1 of 16</option><option value="2">2 of 16</option><option value="3" selected>3 of 16</option></select></label>
+      <div class="legend"><span>Same start</span><span>Shuffled starts</span></div>
+    </div>
+    <div id="response-bars" aria-live="polite"></div>
+    <figcaption>Median share of squared response at 500 ms. Shuffling assigns the directions from another starting state. Of 586 test snapshots, 573 had complete perturbations with a consistent terminal gate.</figcaption>
+  </figure>
+  <p>Three directions captured <strong>84.9%</strong> of the measured change in state embedding, 80.1% in position and 80.2% in velocity. That concentration depends on the time horizon and the chosen motion basis. It tells me where an edit has leverage. I still need to decide which way to move.</p>
+
+  <h3>Finding a better option and recognizing it</h3>
+  <p>In a separate recurrent search experiment, I kept the original plan and evaluated two directions in both signs in parallel. I repeated that step around the best predicted plan, halving the radius from 0.45 to 0.225. Each method had nine candidates. I could then look back at every simulated branch and ask how much of the available gain the model selected.</p>
+  <table>
+    <caption>Mean gain in the 500 ms racing score · 455 complete starts out of 500</caption>
+    <thead><tr><th scope="col">Proposal rule</th><th scope="col">Best available</th><th scope="col">Chosen</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Random directions, recurrent</th><td>+0.126</td><td>+0.020</td></tr>
+      <tr><th scope="row">Local directions, fixed center</th><td>+0.177</td><td>+0.018</td></tr>
+      <tr><th scope="row">Local directions, recurrent</th><td>+0.205</td><td>+0.018</td></tr>
+    </tbody>
+  </table>
+  <p>The better proposals barely changed the selected score. I also tested whether a perfect estimate of that score would solve the problem. On 488 held-out starts, choosing the actual best 500 ms score for progress and gate clearance <strong>lost 14 two-gate completions</strong> relative to keeping the policy’s plan. Using the later outcomes as well gained 16. Both choices required hindsight.</p>
+  <details>
+    <summary>What the motion code and state predicted about the same edit</summary>
+    <p>I trained linear readouts on differences between candidates from the same start. They could use the current state, features of the edit and their interactions. I split training, tuning and testing by course group. The short score measures progress and clearance. The longer score also weighs gate events, exit velocity, risk and failure through two gates or two seconds.</p>
+    <table>
+      <caption>Within-start correlation between predicted and measured scores</caption>
+      <thead><tr><th scope="col">Input to probe</th><th scope="col">500 ms</th><th scope="col">Two gates</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Motion code and current z</th><td>0.493</td><td>0.015</td></tr>
+        <tr><th scope="row">Command sequence and current z</th><td>0.440</td><td>0.020</td></tr>
+        <tr><th scope="row">Predicted endpoint and current z</th><td>0.076</td><td>−0.050</td></tr>
+        <tr><th scope="row">Predicted path and current z</th><td>0.407</td><td>−0.029</td></tr>
+        <tr><th scope="row">Combined features</th><td>0.541</td><td>0.023</td></tr>
+      </tbody>
+    </table>
+    <p>Substituting the realized path for the predicted one raised short-score correlation from 0.407 to 0.637. Long-score correlation remained near zero at 0.002. Even a more accurate short path left the later outcome hard to read.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="goal">
+  <p class="kicker">04 · Goal-indexed prediction</p>
+  <h2>Let the second gate define the prediction</h2>
+  <p>Half a second might end just before a turn on one course and well after it on another. I wanted the representation to describe what the maneuver sets up. I used the second gate as a common goal and let the duration of the target vary with the flight.</p>
+  <figure class="horizons">
+    <div><b>Student</b><span>300 ms of proposed commands</span></div>
+    <div class="blocks"><span>0–100 ms</span><span>100–200 ms</span><span>200–300 ms</span></div>
+    <div class="states"><span>Observed z</span><span>Forecast ẑ</span><span>Forecast ẑ</span></div>
+    <div class="goal-vector">Predict a 256-dimensional trajectory code <i>g</i></div>
+    <div class="teacher"><b>Teacher</b><span>Recorded path through two gates, up to 2 s</span></div>
+    <figcaption>The student receives the proposed actions and a forecast of their consequences. The teacher summarizes what actually happened. Only the student is needed to produce a code for a new proposal.</figcaption>
+  </figure>
+  <p>I froze the state model and trained a new seven-layer predictor. Starting with the current state and its history, the frozen model imagines the states at 100 and 200 ms. The student pairs each state with its following block of 13 commands. Its last output summarizes the proposal.</p>
+  <div class="equations">
+    <div>g = G((z<sub>0</sub>, U<sub>0</sub>), (ẑ<sub>1</sub>, U<sub>1</sub>), (ẑ<sub>2</sub>, U<sub>2</sub>))</div>
+    <div>g* = T(mean<sub>j</sub> h<sub>j</sub>, h<sub>last</sub>)</div>
+  </div>
+  <p>The privileged teacher sees the recorded future. Each token <i>h</i> combines an encoded observation, displacement and velocity change from the start, elapsed time and gate count. The record ends at the second crossing, a physical endpoint, a recording boundary or two seconds, whichever comes first.</p>
+  <h3>A joint-embedding objective grounded in flight outcomes</h3>
+  <p>I trained the student to match the teacher’s representation. I also required a shared decoder to recover physical quantities and events from each representation, so that the two codes had to agree about quantities I could measure.</p>
+  <div class="equations">
+    <div>L<sub>goal</sub> = ‖g − sg(g*)‖² / 256 + 0.03 R<sub>SIGReg</sub>(g*)</div>
+    <div class="indent">+ L<sub>ground</sub>(g) + L<sub>ground</sub>(g*)</div>
+    <div>L<sub>ground</sub> = L<sub>motion</sub> + L<sub>events</sub> + L<sub>crossing</sub></div>
+  </div>
+  <p>The teacher receives gradients from SIGReg and its own decoder loss. The matching term updates the student. This gives the teacher access to evidence unavailable at decision time without feeding that future to the student.</p>
+  <dl>
+    <dt>Motion</dt><dd>Smooth L1 error on displacement and change in velocity after 300 ms, measured in the initial gate frame.</dd>
+    <dt>Events</dt><dd>Binary cross-entropy for clearing each of the next two gates and for failure.</dd>
+    <dt>Crossing</dt><dd>Smooth L1 error on passage times, clearance at the first gate and exit speed toward the second.</dd>
+  </dl>
+  <p>Each group averages its available labels. If recording stops before the outcome is known, the missing event contributes no loss. I required a complete 300 ms action sequence, which excludes the earliest failures and very short approaches.</p>
+  <details>
+    <summary>Training and evaluation splits</summary>
+    <p>I drew 317,888 eligible windows from 95,113 parent trajectories across 20 collection blocks. Of these, 98,118 were alternative continuations. I kept branches from the same parent together when splitting held-out episodes into tuning and confirmation sets.</p>
+    <p>The student, teacher and shared decoder had 9.70 million trainable parameters together. I used AdamW with batches of 256 and a peak learning rate of 0.0012. I checked the mean of motion, second-passage and failure skill every 500 updates. The best development score came at 11,000 updates. Training stopped at 12,500 after two learning-rate reductions.</p>
+    <p>The confirmation set contains 3,954 windows. The first 300 ms of commands came from the feedback policies that generated the logs. Later actions also reflect those policies. A new controller could produce different outcomes from the same initial command sequence.</p>
+  </details>
+</section>
+
+<section class="paper-section" id="geometry">
+  <p class="kicker">05 · Representation analysis</p>
+  <h2>Where does the outcome live?</h2>
+  <p>I compared the current state <i>z</i>, the concatenated states of the imagined path, and the goal-indexed code <i>g</i>. I fitted separate linear probes on training data and scored them on the same held-out windows. The goal code was much easier to read for second passage and failure. It also retained physical information beyond the explicitly supervised 300 ms target.</p>
+  <figure class="experiment" id="probe-chart" hidden>
+    <div class="controls">
+      <label>Representation<select id="embedding">
+        <option value="student">Goal code · 256D</option><option value="frozen_root">Current state · 256D</option><option value="frozen_path">Imagined path · 768D</option><option value="dev_750">Pilot goal code · 96D</option><option value="privileged">Teacher · sees future</option>
+      </select></label>
+      <label>Principal components<select id="components">
+        <option value="full">Full representation</option><option>64</option><option>32</option><option>8</option>
+      </select></label>
+    </div>
+    <div id="probe-bars"></div>
+    <figcaption id="rank" aria-live="polite"></figcaption>
+  </figure>
+  <table>
+    <caption>Held-out prediction skill using all coordinates</caption>
+    <thead><tr><th scope="col">Representation</th><th scope="col">Motion<br>300 ms</th><th scope="col">Motion<br>1 s</th><th scope="col">Second<br>gate</th><th scope="col">Failure</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Current state z</th><td>0.737</td><td>0.565</td><td>0.495</td><td>0.457</td></tr>
+      <tr><th scope="row">Imagined path</th><td>0.629</td><td>0.234</td><td>0.500</td><td>0.460</td></tr>
+      <tr><th scope="row">Goal code g</th><td>0.840</td><td>0.729</td><td>0.738</td><td>0.692</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">Skill is one minus the ratio of probe error to constant-prediction error. Motion uses squared error against the training mean. Events use Brier score against training prevalence. There were 3,073 known two-gate outcomes and 1,388 windows observable at one second. A score of zero matches the constant predictor.</p>
+  <p>It took 144 principal components to explain 90% of the current state’s variance and just 49 for the goal code. With only the first 64 components, second-gate skill remained at 0.728, close to 0.738 with the full goal code. Motion skill dropped from 0.840 to 0.778.</p>
+
+  <h3>One direction separated success from failure</h3>
+  <p>I took the difference between the mean training codes for a second passage and a failure, normalized it, then projected each held-out code onto that direction.</p>
+  <div class="equations">
+    <div>w = (μ<sub>pass</sub> − μ<sub>fail</sub>) / ‖μ<sub>pass</sub> − μ<sub>fail</sub>‖</div>
+    <div>s(g) = w<sup>⊤</sup>g</div>
+  </div>
+  <p>This single direction accounted for <strong>2.54% of the variance</strong> in the 256-dimensional goal code. Yet it ranked a successful continuation above a failed one with <strong>0.963 AUROC</strong>, compared with 0.860 for the same test on the current state. The comparison used 2,098 positive and 889 negative outcomes. The remaining 86 had zero net event score and were excluded from AUROC.</p>
+  <figure class="experiment" id="quintiles" hidden>
+    <h3>Mean outcome by projection score</h3>
+    <div id="outcome-bars"></div>
+    <figcaption>Five nearly equal groups ordered by projection score, from lowest to highest. Second passage contributes +1, failure −1, and neither event contributes zero. All 3,073 known outcomes enter this comparison.</figcaption>
+  </figure>
+  <p>That was a strong signal across different starting states. To test whether it could help choose an action, I had to hold the starting state fixed.</p>
+
+  <h3>Two futures from the same state</h3>
+  <p>For each pair of alternative flights, I subtracted their representations and asked a linear probe to predict the difference in physical displacement after 300 ms. I scored direction only when the simulated endpoints differed by more than a centimetre. The 737 qualifying pairs came from just 29 starts, so I gave each start equal weight.</p>
+  <table>
+    <caption>Direction of displacement change · Mean cosine and 95% start-bootstrap interval</caption>
+    <thead><tr><th scope="col">Representation</th><th scope="col">Cosine</th><th scope="col">Interval</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Frozen forecast at 100 ms</th><td>0.552</td><td>0.432 – 0.667</td></tr>
+      <tr><th scope="row">Imagined path</th><td>0.486</td><td>0.345 – 0.614</td></tr>
+      <tr><th scope="row">Goal code</th><td>0.347</td><td>0.245 – 0.436</td></tr>
+    </tbody>
+  </table>
+  <p>The ordering changed. The goal code made later outcomes easier to read across flights, while the frozen forecast gave the better estimate of how two nearby actions would separate. A shared current state alone cannot distinguish those actions at all.</p>
+</section>
+
+<section class="paper-section" id="selection">
+  <h2>When should a planner change its mind?</h2>
+  <p>I restored 367 starting states across 50 nominal courses and gave the planner three kinds of initial plan. It could hold its current command, retrieve a continuation from similar training flights, or replay the actions of the feedback policy in a separate simulation. Replay is a diagnostic that requires an extra simulation.</p>
+  <p>For each start I scored 16 candidate command sequences in imagination. I executed the chosen sequence for 300 ms in the simulator, then returned control to the same feedback policy. The test ended at the second gate, failure or two seconds.</p>
+  <table>
+    <caption>Mean second-passage score minus failure score · Same 367 starts per column</caption>
+    <thead><tr><th scope="col">Selection rule</th><th scope="col">Hold</th><th scope="col">Retrieve</th><th scope="col">Replay</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Keep the initial plan</th><td>−0.117</td><td>0.681</td><td>0.785</td></tr>
+      <tr><th scope="row">Rank 16 by projection</th><td>−0.019</td><td>0.545</td><td>0.670</td></tr>
+      <tr><th scope="row">Rank 16 by decoder</th><td>−0.027</td><td>0.548</td><td>0.692</td></tr>
+      <tr><th scope="row">Refit after 8, rank 8 more</th><td>−0.063</td><td>0.616</td><td>0.714</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">The last row uses the decoder and refits a diagonal Gaussian to the three best initial candidates. The score gives equal credit for any successful second passage within the horizon. This experiment measures a single intervention, separate from the full-lap search results.</p>
+  <p>Ranking by projection improved on holding a command. It lost ground against both stronger plans. With policy replay, even the best decoder search improved 8 starts and harmed 23. A model can be good at recognizing difficult flights and still make a poor decision about when to intervene.</p>
+  <p>My next question is whether the planner can learn the advantage of a proposed correction over its own plan. I would train on paired continuations from the same state, counting both the failures a change rescues and the clean finishes it gives away.</p>
+  <p class="links"><a href="races.csv" download>Paired race results (CSV)</a><a href="representations.json" download>Representation metrics (JSON)</a><a href="../starscream/">Original Starscream study</a></p>
+  <p class="figure-note">All flights were simulated. The race file uses trial 0 for mean actions and 1–8 for sampled actions. A 1 marks a clean lap. Behavioral cloning was evaluated only under nominal dynamics. The later goal-indexed model was evaluated separately and did not select the flights in the viewer.</p>
+</section>
+</main>
+<footer class="foot"><div class="wrap"><a href="../">Research index</a><a href="#top">Back to top</a></div></footer>
+<script src="../starscream/scene3d.js"></script>
+<script src="../starscream/comparison.js?v=4" defer></script>
+<script src="report.js" defer></script>
 </body>
 </html>
