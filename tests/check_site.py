@@ -182,4 +182,23 @@ for arm in 'ABCD':
 final=[g for g in games if int(g['transitions'])==steps[-1]]
 assert len(final)==128 and sum(g['outcome']=='timeout' for g in final)==19 and sum(g['outcome']=='win' for g in final)==14
 assert '/home/' not in (MR/'provenance.json').read_text() and 'C:/' not in (MR/'provenance.json').read_text()
+# Ground reports appear at their first recorded receipt, including after a seek.
+city = ROOT / 'decentralized-teaming' / 'city'
+receipts = json.loads((city / 'reports.json').read_bytes())
+for planner in ('nbvp', 'mmpf'):
+    run = json.loads((city / f'{planner}.json').read_bytes())
+    order, frames = run['cellOrder'], run['frames']
+    events = receipts[planner]
+    assert sorted(order) == list(range(10000))
+    assert len(events) == len({event['cell'] for event in events}) == 16
+    first_seen = {cell: i for i, cell in enumerate(order)}
+    for count, event in enumerate(events, 1):
+        arrival = next(frame for frame in frames if frame['reports'] >= count)
+        assert arrival['t'] == event['t']
+        assert first_seen[event['cell']] < arrival['seen']
+    for frame in frames:
+        assert 0 <= frame['received'] <= frame['seen'] <= len(order)
+        assert frame['reports'] == sum(event['t'] <= frame['t'] for event in events)
+    assert frames[-1]['received'] == 10000 and frames[-1]['landed'] == 10
+assert {e['cell'] for e in receipts['nbvp']} == {e['cell'] for e in receipts['mmpf']}
 print(f'PASS: {len(pages)} routes; {checked} local links/assets/anchors; chart hooks, image alt text, video controls, and editorial guardrails.')

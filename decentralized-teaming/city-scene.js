@@ -2,36 +2,60 @@ import * as T from './city/three-viewer.js';
 
 export function addCity(scene, map) {
   const block = new T.BoxGeometry(1, 1, 1);
-  const wall = new T.MeshLambertMaterial({ color: 0xd2d4d5 });
-  const ground = new T.Mesh(block, new T.MeshLambertMaterial({ color: 0xe6e7e6 }));
-  ground.scale.set(map.size, 3, map.size);
-  ground.position.set(map.size / 2, -1.5, -map.size / 2);
+  const wall = new T.MeshLambertMaterial({ color: 0xcbd7de });
+  const ground = new T.Mesh(block, new T.MeshLambertMaterial({ color: 0xd8dfe1 }));
+  ground.receiveShadow = true;
+  ground.scale.set(map.size, 6, map.size);
+  ground.position.set(map.size / 2, -3, -map.size / 2);
   scene.add(ground);
+
+  const grid = [], outlines = [];
+  for (let p = 0; p <= map.size; p += 100) {
+    grid.push(p,0.5,0, p,0.5,-map.size, 0,0.5,-p, map.size,0.5,-p);
+  }
   for (const [low, high] of map.boxes) {
     const building = new T.Mesh(block, wall);
+    building.castShadow = true;
     building.scale.set(high[0] - low[0], high[2] - low[2], high[1] - low[1]);
     building.position.set((low[0] + high[0]) / 2, (low[2] + high[2]) / 2, -(low[1] + high[1]) / 2);
     scene.add(building);
+    const [x, n] = low, [X, N, h] = high;
+    const y = h + 0.5;
+    outlines.push(x,y,-n, X,y,-n, X,y,-n, X,y,-N, X,y,-N, x,y,-N, x,y,-N, x,y,-n);
   }
+  for (const [vertices, opacity] of [[grid, .26], [outlines, .5]]) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    scene.add(new T.LineSegments(geometry, new T.LineBasicMaterial({
+      color: 0x395268, transparent: true, opacity
+    })));
+  }
+}
+
+export function cellCenter(map, id) {
+  const side = map.size / map.cellSize;
+  return new T.Vector3((id % side + .5) * map.cellSize, map.heights[id],
+    -(Math.floor(id / side) + .5) * map.cellSize);
 }
 
 // Cells are stored in first-observation order. A draw range recovers any
 // recorded instant, including when the reader seeks backward.
 export function coverageLayer(map, order) {
   const vertices = [];
-  const side = map.size / map.cellSize;
-  const half = map.cellSize * 0.45;
+  const half = map.cellSize / 2;
   for (const id of order) {
-    const x = (id % side + 0.5) * map.cellSize;
-    const z = -(Math.floor(id / side) + 0.5) * map.cellSize;
-    const y = map.heights[id] + 0.24;
+    const {x, y: height, z} = cellCenter(map, id);
+    const y = height + 0.24;
     vertices.push(x-half,y,z-half, x-half,y,z+half, x+half,y,z-half,
                   x+half,y,z-half, x-half,y,z+half, x+half,y,z+half);
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
   geometry.setDrawRange(0, 0);
-  return new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0x8db3aa }));
+  const layer = new T.Mesh(geometry, new T.MeshLambertMaterial({ color: 0x75bfb3 }));
+  layer.receiveShadow = true;
+  return layer;
 }
 
 const segments = 36;
@@ -64,7 +88,7 @@ export function createViewCone(scene, fov, size) {
   lines.renderOrder = 1;
   scene.add(shell, lines);
   return function update(origin, from, to, fraction) {
-    shell.visible = lines.visible = origin.y > 1;
+    shell.visible = lines.visible = !!origin && origin.y > 1;
     if (!shell.visible) return;
     orientation.fromArray(from).normalize().slerp(nextOrientation.fromArray(to).normalize(), fraction);
     for (let i = 0; i < segments; i++) {

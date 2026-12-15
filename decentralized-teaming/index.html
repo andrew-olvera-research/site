@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Decentralized Multi-Agent Teaming | Andrew Olvera</title>
-  <meta name="description" content="Compare two quadrotor search planners over a simulated city, inspect the localization experiment, and see how radio bandwidth affects collective perception indoors.">
+  <meta name="description" content="Explore how drone teams share observations under limited communication, from a collective perception experiment to a simulated urban search and rescue mission.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="../assets/navigation.css">
@@ -18,75 +18,119 @@
 </div></header>
 <main id="top" class="wrap">
   <header class="article-head">
-    <p class="kicker">Ongoing work · Collective perception</p>
+    <p class="kicker">Collective perception · Multi-agent systems</p>
     <h1>Decentralized Multi-Agent Teaming</h1>
-    <p class="lead">Ten quadrotors search a square kilometer of simulated city and report detected objects to a ground station. Each aircraft chooses where to look next. The team gets credit for an observation when it reaches the ground.</p>
+    <p class="lead">A drone can spot a survivor long before a rescue crew knows where to look. I study how small teams of aircraft choose what to inspect, share what they find and keep searching when communication is limited.</p>
   </header>
+
   <section class="paper-section" id="replay">
     <h2>Urban search and rescue</h2>
+    <p>Ten simulated quadrotors search one square kilometer. Each builds a local picture of the city. Watch the gap between what the fleet has seen and what the ground station has received. An orange marker appears only when a survivor report reaches the ground.</p>
     <figure>
-      <div id="city-stage"><img id="city-poster" src="city/poster.png" alt="City search at 180 simulated seconds. Blue cones show the camera views and green cells mark observed ground and rooftops."></div>
-      <div id="city-controls" hidden>
-        <div class="city-bar">
-          <label>Planner <select id="planner"><option value="nbvp">Next-best-view</option><option value="mmpf">Multi-target potential field</option></select></label>
+      <div class="viewer">
+        <div class="city-bar settings" id="city-settings" hidden>
+          <label>Planner <select id="planner"><option value="nbvp">Next-best-view</option><option value="mmpf">Potential field</option></select></label>
+          <label>Camera field <select id="camera-field"><option value="">Off</option></select></label>
+          <div class="views" role="group" aria-label="Camera view">
+            <button type="button" id="oblique" aria-pressed="true">3D</button>
+            <button type="button" id="overhead" aria-pressed="false">Map</button>
+          </div>
           <button type="button" id="reset">Reset view</button>
         </div>
-        <div class="city-bar transport">
-          <button type="button" id="play">Play</button>
-          <input id="time" type="range" min="0" max="622" step="0.1" value="0" aria-label="Simulated time in seconds">
-          <output id="clock" for="time">0.0 / 622 s</output>
-          <select aria-label="Playback speed" id="speed"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select>
+        <div id="city-stage">
+          <img id="city-poster" src="city/poster.png" alt="Next-best-view simulation at 285 seconds. The fleet has seen 8,254 cells. The station has received 8,207 cells and 12 survivor reports.">
         </div>
-        <div class="city-stats"><span>Cells seen <output id="seen"></output></span><span>Cells received <output id="received"></output></span><span>Objects reported <output id="reports"></output></span><span>Aircraft landed <output id="landed"></output></span></div>
+        <div id="city-controls" hidden>
+          <div class="key">
+            <span>Aircraft</span><span>Seen by fleet</span><span>Report received</span>
+            <span id="gesture">Drag to rotate · Shift-drag to pan · Scroll to zoom</span>
+          </div>
+          <div class="city-stats">
+            <div>Cells observed<output id="seen"></output></div>
+            <div>Received at ground<output id="received"></output></div>
+            <div>Awaiting delivery<output id="pending"></output></div>
+            <div>Survivor reports<output id="reports"></output></div>
+            <div>Landed<output id="landed"></output></div>
+          </div>
+          <div class="city-bar transport">
+            <button type="button" id="play">Play</button>
+            <input id="time" type="range" min="0" max="622" step="0.1" value="285" aria-label="Simulated time in seconds">
+            <output id="clock" for="time"></output>
+            <select aria-label="Playback speed" id="speed"><option value="1">1×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option><option value="32">32×</option></select>
+          </div>
+          <div class="city-bar moments" role="group" aria-label="Jump to a mission event"></div>
+        </div>
       </div>
-      <figcaption id="city-status">Blue cones show each camera’s 70° field of view projected to the ground. Green cells mark ground and rooftops seen by at least one aircraft, accounting for occlusion by buildings. The ground station counts a cell once its observation arrives over the mesh.</figcaption>
+      <figcaption id="city-status">Each grid square spans 100 m. Teal marks ground and rooftops visible to the fleet over time. The orange ring marks the latest report, with coordinates measured from the southwest corner. The simulation uses a 70° camera model, building occlusion and 16 synthetic survivor locations. Recognizing people in camera images remains a separate challenge.</figcaption>
     </figure>
   </section>
-  <section class="paper-section">
-    <h2>How the team searches</h2>
-    <p>The ground station assigns sectors across 72 buildings and 10,000 surface cells. Within its sector, each aircraft selects a viewpoint, observes visible cells and sends its findings through the mesh. A visibility model generates synthetic object detections. The onboard camera is used for navigation.</p>
+
+  <section class="paper-section" id="coordination">
+    <h2>Who decides where to look?</h2>
+    <p>The city search combines central coordination with decentralized planning. The ground station divides the work into sectors across 72 buildings. Within its sector, each drone chooses where to look next using its own map of 10 m cells. It passes observations through a radio mesh and can keep planning while those observations are in transit.</p>
+    <p>At 145 seconds in the next-best-view replay, the aircraft had seen 3,568 cells. The ground station knew about 3,220. A coordinator looking only at the ground map could send another aircraft to repeat work the team had already done.</p>
     <dl class="methods">
-      <dt>Next-best-view</dt><dd>The aircraft scores short sequences of viewpoints by the new cells they would reveal, giving earlier observations more weight. It flies the first move, updates its map and plans again.</dd>
-      <dt>Multi-target potential field</dt><dd>Clusters of unseen cells attract the aircraft toward the search frontier. Recently visited areas and nearby teammates make a candidate move less attractive.</dd>
+      <dt>Next-best-view</dt><dd>Each aircraft scores short sequences of viewpoints by how many unseen cells they would reveal. Earlier observations carry more weight. The aircraft takes the first step, updates its map and plans again.</dd>
+      <dt>Potential field</dt><dd>Clusters of unseen cells draw each aircraft toward the edge of its search. Recent visits make a return to the same area less attractive.</dd>
     </dl>
   </section>
+
   <section class="paper-section" id="results">
-    <h2>City mission results</h2>
-    <p>Both planners reported all 10,000 cells and all 16 objects, then landed all ten aircraft. On the same map, observation seed and network settings, next-best-view finished 23.2 simulated seconds earlier. This comparison uses one recorded mission per planner.</p>
-    <div class="table-wrap"><table><caption>Ten-aircraft missions with Flightmare dynamics and compiled PX4 controllers at 250 Hz</caption>
-      <thead><tr><th scope="col">Measurement</th><th scope="col">Next-best-view</th><th scope="col">Potential field</th></tr></thead>
+    <h2>When could responders act?</h2>
+    <p>Both planners delivered the first report at 71 seconds. With next-best-view, the ground station had all 16 locations by 337 seconds, over a minute and a half before it had the full map. A rescue team could begin checking those leads while the drones continue searching.</p>
+    <div class="table-wrap"><table>
+      <caption>First recorded time at each milestone, in simulated seconds</caption>
+      <thead><tr><th scope="col">Milestone</th><th scope="col">Next-best-view</th><th scope="col">Potential field</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Viewpoint decisions</th><td>473</td><td>525</td></tr>
-        <tr><th scope="row">Mission time in simulation</th><td>622.0 s</td><td>645.2 s</td></tr>
-        <tr><th scope="row">Mission loop, wall time</th><td>144.5 s</td><td>146.6 s</td></tr>
-        <tr><th scope="row">Launch to exit, wall time</th><td>154.4 s</td><td>157.3 s</td></tr>
-        <tr><th scope="row">Simulated seconds per loop second</th><td>4.30×</td><td>4.40×</td></tr>
+        <tr><th scope="row">First survivor report received</th><td>71 s</td><td>71 s</td></tr>
+        <tr><th scope="row">All 16 reports received</th><td>337 s</td><td>356 s</td></tr>
+        <tr><th scope="row">All 10,000 cells observed</th><td>435 s</td><td>453 s</td></tr>
+        <tr><th scope="row">All 10,000 cells received</th><td>440 s</td><td>455 s</td></tr>
+        <tr><th scope="row">All ten aircraft landed</th><td>622.0 s</td><td>645.2 s</td></tr>
       </tbody></table></div>
-    <p class="figure-note">Both recordings had a minimum sampled separation of 9.00 m and zero sampled building contacts. Fleet guidance used simulator attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias.</p>
+    <p class="figure-note">I ran each planner once with the same map, observation seed and network settings. Next-best-view made 473 viewpoint decisions and the potential field planner made 525. More trials would be needed to establish a consistent advantage.</p>
+    <details>
+      <summary>Flight simulation and localization</summary>
+      <p>Both fleet runs used Flightmare dynamics and compiled PX4 controllers at 250 Hz. Guidance used simulated attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias. Minimum sampled separation was 9.00 m in each run, with zero recorded building contacts.</p>
+      <p>A separate single-aircraft mission ran OpenVINS on a downward-facing camera at 25 Hz and an IMU at 250 Hz. PX4’s EKF2 provided GNSS-aided odometry for guidance. The run logged 7,566 airborne external-vision samples, with a maximum gap of 0.09 s.</p>
+      <p>The scout covered 400 of 400 cells across four sectors, reported both synthetic survivor locations and landed. Its 319.3 simulated seconds took 136.4 seconds in the mission loop (2.34× real time) and 182.0 seconds from launch to exit.</p>
+      <figure>
+        <img class="city-photo" src="city/survey-match.png" loading="lazy" alt="Feature matches between a simulated onboard camera image and an independently rendered overhead survey of the city.">
+        <figcaption>Offline localization against a separate overhead survey. SIFT matches associate image features with surveyed 3D points. The gravity direction from EKF2 constrains the camera pose estimate.</figcaption>
+      </figure>
+      <p>Sampling one image every five seconds above 250 m produced 39 images. All 39 registered to the survey. Compared with the simulated camera center at exposure, the 95th-percentile position error was 1.21 m and the maximum was 1.86 m. These estimates were evaluated after flight.</p>
+    </details>
   </section>
-  <section class="paper-section">
-    <h2>Localization in flight</h2>
-    <p>A separate single-aircraft mission ran OpenVINS on a downward-facing camera at 25 Hz and an IMU at 250 Hz. PX4’s EKF2 provided GNSS-aided odometry for guidance. The run logged 7,566 airborne external-vision samples, with a maximum gap of 0.09 s.</p>
-    <p>The scout covered 400 of 400 cells across four sectors, reported both objects and landed. Its 319.3 simulated seconds took 136.4 seconds in the mission loop (2.34× real time) and 182.0 seconds from launch to exit.</p>
-    <figure>
-      <img class="city-photo" src="city/survey-match.png" loading="lazy" alt="Feature matches between a simulated onboard camera image and an independently rendered overhead survey of the city.">
-      <figcaption>Offline localization against a separate overhead survey. SIFT matches associate image features with surveyed 3D points. The gravity direction from EKF2 constrains the camera pose estimate.</figcaption>
-    </figure>
-    <p>Sampling one image every five seconds above 250 m produced 39 images. All 39 registered to the survey. Compared with the simulated camera center at exposure, the 95th-percentile position error was 1.21 m and the maximum was 1.86 m. These estimates were evaluated after flight.</p>
-  </section>
+
   <section class="paper-section" id="arena">
-    <h2>Collective perception in the arena</h2>
-    <p>Four simulated X500 quadrotors fly over a floor of 400 two-color tiles. Each aircraft must identify the majority color and return to its pad. A vote requires 201 distinct tiles of one color. Observations from neighbors count once per tile, so sharing can spare an aircraft a second visit to ground a teammate has already inspected.</p>
-    <p>The nearest-unseen planner favors a short trip to a new tile. The distance-and-novelty planner also considers how much new ground a visit could reveal. With the latter planner, median time to the last landing fell from 481.5 seconds with silent radios to 165 seconds at 64 kb/s.</p>
-    <div class="table-wrap"><table><caption>Distance-and-novelty planner across the same three fields, including runs with missed checks</caption>
-      <thead><tr><th scope="col">Radio bandwidth</th><th scope="col">Median time to last landing</th></tr></thead>
-      <tbody><tr><th scope="row">512 kb/s</th><td>165 s</td></tr><tr><th scope="row">64 kb/s</th><td>165 s</td></tr><tr><th scope="row">8 kb/s</th><td>204 s</td></tr><tr><th scope="row">Radios silent</th><td>481.5 s</td></tr></tbody>
+    <h2>How much search does sharing save?</h2>
+    <p>In the city, the ground station collects the evidence. To study fully decentralized decisions, I gave four simulated quadrotors a simpler task. Each must decide which of two colors covers most of a 400-tile floor. Each needs evidence from 201 distinct tiles of one color before it can vote and return home.</p>
+    <p>Suppose one aircraft inspects a blue tile and shares the result with two neighbors. Both can skip that visit. Even if they relay the observation back, the tile counts only once in each aircraft’s local tally.</p>
+    <p>I scheduled a network split from 75 to 100 seconds. Each aircraft could keep inspecting tiles and sharing within its group. I varied the radio bandwidth and compared those flights with a baseline where each aircraft gathered all of its own evidence.</p>
+    <div class="table-wrap"><table class="arena-data">
+      <caption>Distance-and-novelty planner · Medians across three matched fields per condition</caption>
+      <thead><tr><th scope="col">Sharing</th><th scope="col">Inspections</th><th scope="col">Fleet distance</th><th scope="col">Last landing</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Radios silent</th><td>1,140</td><td style="--distance:100%">2,752 m</td><td>481.5 s</td></tr>
+        <tr><th scope="row">8 kb/s</th><td>380</td><td style="--distance:39.7%">1,091 m</td><td>204 s</td></tr>
+        <tr><th scope="row">64 kb/s</th><td>314</td><td style="--distance:34.7%">956 m</td><td>165 s</td></tr>
+        <tr><th scope="row">512 kb/s</th><td>314</td><td style="--distance:34.7%">956 m</td><td>165 s</td></tr>
+      </tbody>
     </table></div>
-    <p>The flight benchmark used Flightmare-CUDA and compiled PX4 controllers at 250 Hz. Across 24 flights, 6,103 simulated seconds took 7.86 minutes of wall time, with a median mission loop speed of 18.2× real time. Twenty flights passed every check. In four 8 kb/s flights, packets crossed a scheduled network split. All four teams still voted correctly and landed.</p>
-    <p>A planar grid experiment isolated search and communication using visibility screens and a completion threshold of 396 known tiles per agent. All 60 runs passed their checks. They covered 2,436 simulated seconds in 4.11 minutes of wall time, with a median loop speed of 431.5×. Total wall time includes startup, recording and teardown.</p>
+    <p>At 64 kb/s the team flew about 65% less distance than it did in isolation. Increasing bandwidth to 512 kb/s produced the same median time and distance on these fields. My next question is how each drone can learn which observations to send first when a link is available only briefly.</p>
+    <p class="figure-note">Across both planners, all 24 simulated flights ended with correct votes and landings. Twenty passed every check. In four 8 kb/s flights, packets crossed a scheduled network split, including two runs in the table. I retained those runs in the medians. All 60 separate planar trials passed their checks. <a href="data/metrics.csv">Trial data (CSV)</a></p>
   </section>
-  <section class="paper-section"><h2>Next question</h2>
-    <p>Can an aircraft learn both where to look and which observations are worth transmitting when bandwidth is limited? The two search planners and the arena sharing experiments provide baselines for that work.</p>
+
+  <section class="paper-section" id="response">
+    <h2>From a shared map to a rescue plan</h2>
+    <p>The product I want to build is a search map for civilian response teams. A coordinator should be able to tell where someone may need help, how recently a drone saw them and which areas still need a first look.</p>
+    <h3>Search and rescue</h3>
+    <p>After a flood, a swarm of small drones could search rooftops across several neighborhoods. A report would carry a location, a timestamp, an estimate of position uncertainty and an image for a responder to review. A second drone could revisit an ambiguous sighting. If the connection drops, the aircraft could store the evidence and send urgent location reports first when contact resumes.</p>
+    <p>With a verified location, a dispatcher could direct a boat or a rescue helicopter to the people who need it. Fewer search passes would leave crews more time and fuel to reach survivors.</p>
+    <h3>Wildfire response</h3>
+    <p>A drone swarm working under <a href="https://uas.nifc.gov/">incident command</a> could update the same map as a fire perimeter changes. Each segment would show when it was last observed, so planners could tell a recent change from a gap in coverage. Incident commanders could then prioritize areas for crews and airtankers, reserving limited tanker flight time for the response itself.</p>
+    <h3>What I would measure next</h3>
+    <p>These applications are proposals. The simulations measure coverage, reporting and flight distance. To evaluate the product, I would compare time to the first verified location, missed or false reports and crewed flight minutes spent searching with and without the shared map.</p>
   </section>
 </main>
 <footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer>
