@@ -5,6 +5,7 @@ from urllib.parse import urlsplit, unquote
 import json
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ['index.html', 'world-modeling/index.html', 'starscream-optimal/index.html', 'decentralized-teaming/index.html', 'starscream/index.html', 'starscream/earlier-study.html', 'microrts/index.html', 'microrts/tells.html', 'microrts/assets/microrts-report/data/index.html', 'token-level-rewards/index.html', 'flowdreamer-microrts/index.html']
+PAGES.extend(['lestarscream/index.html', 'atom/index.html'])
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
@@ -67,6 +68,9 @@ assert geometry['sets']['eval100']['transitions']==929
 if errors: raise SystemExit('\n'.join(errors))
 # Publication playback pairs all four checkpoints on the same recorded trial.
 pub = ROOT/'starscream/assets/publication'
+import hashlib
+assert hashlib.sha256((pub/'starscream.pdf').read_bytes()).hexdigest() == '765e7046bd71cae9a1987124a18404af5cf8bebfa950e4d04b0cd4a8f44b4c41'
+assert (pub/'starscream_paper.pdf').read_bytes().startswith(b'%PDF-')
 current = pages['starscream/index.html']
 assert {'course', 'play', 'timeline', 'left-flight', 'right-flight'} <= set(current.ids)
 assert not any(urlsplit(link).path.endswith(('.json', '.csv', '.npz')) for link in current.links)
@@ -93,7 +97,29 @@ for name in available:
     assert abs(e['gate_times'][-1] - e['gate_times'][0] - e['lap_seconds']) < 1e-6
     assert t['passed'][-1] == len(e['gate_times']) == 8
     assert e['clean'] and e['lane'] == 0 and flight['policy'] == name
-assert (ROOT/'Andrew_Olvera_CV.tex').exists()
+# Recompute the perturbed results from 130 Hz crossings, excluding failed laps only from times.
+optimal_html = (optimal/'index.html').read_text(encoding='utf-8')
+with (optimal/'split-s-v3.1.csv').open(newline='') as f:
+    runs = list(csv.DictReader(f))
+assert len(runs) == 400
+laps = {}
+for policy in ['pretrained', 'scratch', 'scratch_selected', 'timed']:
+    cells = ''
+    for start in ['local', 'published']:
+        rows = [r for r in runs if r['start'] == start and r['policy'] == policy]
+        assert sorted(int(r['trial']) for r in rows) == list(range(1,51))
+        clean = laps[start, policy] = {}
+        for r in rows:
+            assert bool(r['finish']) == (r['clean_timely'] == '1')
+            if r['finish']:
+                assert r['finish'] == r['end_tick'] and int(r['finish']) <= 20*130
+                clean[r['trial']] = (int(r['finish']) - int(r['gate1'])) / 130
+        cells += f'<td>{len(clean)}/50</td><td>{statistics.mean(clean.values()):.3f}</td>'
+    assert cells in optimal_html, policy
+for start, count, gain in [('local',50,.516), ('published',42,.584)]:
+    a, b = laps[start,'pretrained'], laps[start,'scratch']
+    gains = [b[i]-a[i] for i in a.keys() & b.keys()]
+    assert len(gains) == count and min(gains) > 0 and round(statistics.mean(gains),3) == gain
 # MicroRTS report: headline table and homepage card match the bundled records.
 report=(ROOT/'microrts/index.html').read_text(encoding='utf-8')
 home=(ROOT/'index.html').read_text(encoding='utf-8')

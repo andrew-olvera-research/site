@@ -1,36 +1,137 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starscream-Optimal | Andrew Olvera</title>
-<meta name="description" content="A proof of concept for learning faster quadrotor racing lines from minimum-time trajectories. Compare a pretrained policy with a from-scratch policy on the nominal Split-S.">
+<meta name="description" content="How a pretrained quadrotor gained half a second on Split-S in simulation. Replay perturbed gate times, examine the objectives and compare nominal flights.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/portfolio.css"><link rel="stylesheet" href="../starscream/publication.css"><link rel="stylesheet" href="../assets/navigation.css">
+<link rel="stylesheet" href="optimal.css">
 </head>
 <body><a class="skip" href="#top">Skip to content</a><header class="site-bar"><div class="site-bar-inner">
   <a class="site-name" href="../">Andrew Olvera</a>
   <nav aria-label="Site navigation"><a href="../">Research index</a><a href="../Andrew_Olvera_CV.pdf">CV</a></nav>
 </div></header>
 <main class="wrap" id="top">
-<header class="article-head"><p class="kicker">Ongoing work · Proof of concept</p><h1>Starscream-Optimal</h1>
-<p class="lead">Can a racing policy learn fast maneuvers from a minimum-time solver, then choose its own line? On the seven-gate Split-S, my fastest retained pretrained policy averaged <strong>4.981 s</strong> per lap. The selected policy trained from scratch averaged <strong>5.109 s</strong>. Both flew all 17 trials cleanly in nominal simulation.</p>
-<p class="prose">This question grew out of Song et al.’s Split-S study. They computed a time-optimal trajectory offline, then tested two ways to fly it. A model predictive controller tracked the timed trajectory. Model predictive contouring control (MPCC) followed its path while choosing how quickly to advance. Their gate-progress RL policy could choose its own line when the aircraft behaved differently from the model. <a href="https://doi.org/10.1126/scirobotics.adg1462">Song et al., <i>Science Robotics</i> (2023)</a>.</p>
-<p class="prose">Starscream separates choosing a motion from executing it. My hypothesis is that a tracker can learn a motion prior from minimum-time trajectories before racing RL begins. The racing planner can then draw on those maneuvers while learning where to brake, turn and accelerate for itself.</p></header>
+<header class="article-head">
+  <p class="kicker">Quadrotor racing · Split-S · Simulation</p>
+  <h1>Starscream-Optimal</h1>
+  <p class="lead">Can a quadrotor learn from a minimum-time solver and still choose its own racing line when the motors respond late? On the seven-gate Split-S, the pretrained policy averaged <strong>5.434 s</strong> per lap against <strong>5.950 s</strong> for a policy trained from scratch. It was faster in all 50 paired trials from the same starting point.</p>
+</header>
+<nav class="paper-outline" aria-label="On this page">
+  <a href="#splits">Gate times</a><a href="#results">Perturbed results</a><a href="#objectives">Training objectives</a><a href="#compare">Nominal flights</a>
+</nav>
+
+<section class="paper-section" id="splits">
+  <h2>Where the lap changed</h2>
+  <p>From the local start, the pretrained policy trailed by 0.067 s on average at Gate 3. It covered the next sector in <strong>0.765 s</strong>, while the scratch policy took <strong>1.358 s</strong>. That one sector more than accounts for the 8.7% reduction in lap time.</p>
+  <figure id="timing" hidden>
+    <div class="choices">
+      <label>Starting position<select id="starts"><option value="local">Local start</option><option value="published">Published starts</option></select></label>
+      <label>Paired flights<select id="trial"><option value="mean">Clean pairs · mean</option></select></label>
+    </div>
+    <table class="splits">
+      <caption class="sr-only">Sector times in seconds for the selected flights</caption>
+      <thead><tr><th scope="col">Sector</th><th aria-label="Duration bars"></th><th scope="col">Pretrained</th><th scope="col">Scratch</th></tr></thead>
+      <tbody id="sectors"></tbody>
+      <tfoot id="totals"></tfoot>
+    </table>
+    <div class="transport">
+      <button id="race" type="button">Replay splits</button>
+      <output id="elapsed" for="scrub"></output>
+      <input id="scrub" aria-label="Seconds from reset" type="range" min="0" step="0.001">
+    </div>
+    <figcaption id="pair-note" aria-live="polite"></figcaption>
+  </figure>
+  <p class="figure-note">Each sector runs between successive gate crossings. The approach runs from reset to Gate 1. The lap clock starts there and stops on the return through Gate 1. <a href="split-s-v3.1.csv" download>Download all 400 runs (CSV)</a>.</p>
+</section>
+
+<section class="paper-section" id="results">
+  <h2>A faster lap can still mean a later finish</h2>
+  <p>I varied thrust by ±5% and drag by ±20%, drawing each multiplier independently and holding both fixed for a flight. The simulator applied each command five ticks after the policy issued it, a delay of 38.5 ms at 130 Hz. Each policy faced the same draws.</p>
+  <p>I ran one set of 50 trials from a fixed local start and another from 50 positions taken from <a href="https://doi.org/10.5061/dryad.3tx95x6md">Song et al.’s flight logs</a>. I used my own vehicle model and randomization ranges for both. Only the starting positions in the second set came from the published trials.</p>
+  <table class="results">
+    <caption>Split-S v3.1 · Clean finishes and mean lap time</caption>
+    <thead>
+      <tr><th scope="col" rowspan="2">Checkpoint</th><th scope="colgroup" colspan="2">Local start</th><th scope="colgroup" colspan="2">Published starts</th></tr>
+      <tr><th scope="col">Clean</th><th scope="col">Lap (s)</th><th scope="col">Clean</th><th scope="col">Lap (s)</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Pretrained · selected</th><td>50/50</td><td>5.434</td><td>43/50</td><td>5.356</td></tr>
+      <tr><th scope="row">Scratch · final</th><td>50/50</td><td>5.950</td><td>46/50</td><td>5.933</td></tr>
+      <tr><th scope="row">Scratch · selected</th><td>50/50</td><td>5.961</td><td>47/50</td><td>5.971</td></tr>
+      <tr><th scope="row">Pretrained · timed continuation</th><td>50/50</td><td>5.385</td><td>40/50</td><td>5.308</td></tr>
+    </tbody>
+  </table>
+  <p class="figure-note">Clean finishes require all eight crossings in order without failure within 20 s. Each row averages only that policy’s clean laps. The replay compares the first two rows and averages only the trials both finished cleanly.</p>
+  <p>From the published starts, the pretrained policy flew the faster lap in all <strong>42</strong> jointly clean pairs. But it took 1.345 s longer on average to reach Gate 1. The 0.584 s it gained on the lap left it <strong>0.760 s behind</strong> from reset to finish. It also finished fewer attempts cleanly.</p>
+  <p>I prioritized completion on the published starts when selecting checkpoints. That picked the pretrained policy at 245 million racing steps and the scratch policy at 268.4 million. For the pace comparison above I used the faster, final scratch checkpoint at 300 million steps. The selected scratch checkpoint finished one more published start cleanly.</p>
+  <p>Both policies trained on this course. Each set included one flight using the policy’s mean action and 49 using sampled actions. With one training seed and differences in planner capacity, start sampling and training schedules, these results compare the two training pipelines. They leave the effect of pretraining alone open.</p>
+</section>
+
+<section class="paper-section" id="objectives">
+  <h2>From a solver trajectory to a racing policy</h2>
+  <p>In <a href="../starscream/">Starscream</a>, a predictive controller supplied the demonstrations. Here I started with a minimum-time search, then solved for 24 feasible trajectories with the command delay built into the simulation. The references shared a 5.762 s lap schedule. I used 16 for training and reserved eight on the same course for evaluation.</p>
+  <h3>Learn to execute a short motion</h3>
+  <p>A teacher encodes the next 0.4 s of expert motion in 128 numbers. A feedback controller reads that code and the vehicle state, then chooses thrust and body rates. I scored the motion those commands produced against the expert states. The demonstrations supplied no command labels.</p>
+  <details>
+    <summary>Controller and tracking objectives</summary>
+    <p>Small errors across a gate can turn a clean pass into a collision. I projected position and velocity errors onto the gate plane and measured their magnitudes, <i>e</i><sub>p</sub> and <i>e</i><sub>v</sub>. I combined a fine scale for precision with a wider scale for recovery.</p>
+    <div class="eq">
+      <div>ρ(e, s) = 1 − 1 / √(1 + (e/s)²)</div>
+      <div>B(e, a, b) = 0.6 ρ(e, a) + 0.4 ρ(e, b)</div>
+      <div>C<sub>gate</sub> = 0.65 B(e<sub>p</sub>, 0.01, 0.12) + 0.35 B(e<sub>v</sub>, 0.12, 0.85)</div>
+    </div>
+    <p>Position is in metres and velocity in metres per second. Behavioral cloning combines the mean gate cost over the first 26 ticks, its mean at ticks 13 and 26, and a physical loss over 52 ticks.</p>
+    <div class="eq">L<sub>controller</sub> = 0.8 (0.55 C̄<sub>1…26</sub> + 0.45 C̄<sub>13,26</sub>) + 0.2 L<sub>physical</sub></div>
+    <p>I then used proximal policy optimization (PPO) to refine the controller from different points along each reference. With <i>H</i> ticks left at the start of the rollout, the tracking reward was</p>
+    <div class="eq">
+      <div>r<sub>track</sub> = r<sub>event</sub> − w<sub>H</sub> (C<sub>gate</sub> + 0.5 C<sub>broad</sub>)</div>
+      <div>w<sub>H</sub> = 0.3 (1 − 0.995<sup>64</sup>) / (1 − 0.995<sup>H</sup>)</div>
+    </div>
+    <p>The event reward pays for progress, crossings and a clean finish, and penalizes misses and failures. The broader cost measures position, velocity, attitude and angular velocity errors in three dimensions.</p>
+  </details>
+  <h3>Predict the motion from onboard observations</h3>
+  <p>At race time the planner has the vehicle state and upcoming gates. The expert trajectory and its clock are unavailable. I trained the planner to predict the teacher’s code from that observation using a joint-embedding predictive architecture (JEPA).</p>
+  <div class="eq">L<sub>code</sub> = (1 / 128) ∑<sub>i=1</sub><sup>128</sup> | ẑ<sub>i</sub> − z<sub>i</sub> |</div>
+  <p>On 256 reserved examples, the predicted and teacher codes had a mean absolute error of 0.0046 and a cosine similarity of 0.9992. I then trained the planner through the frozen controller to match the resulting physical motion.</p>
+  <details>
+    <summary>Physical rollout loss</summary>
+    <p>At each tick I measured position, velocity, attitude, body-rate and rotor-speed errors, in that order. Each error <i>q</i><sub>j</sub> is divided by its tolerance before applying a smooth penalty that grows approximately linearly for large errors.</p>
+    <div class="eq">ℓ<sub>t</sub> = ∑<sub>j=1</sub><sup>5</sup> w<sub>j</sub> (√(1 + (q<sub>j,t</sub> / s<sub>j</sub>)²) − 1)</div>
+    <p>The weights are (0.30, 0.20, 0.20, 0.15, 0.15). The scales are 0.05 m, 1 m/s, 0.15 for the attitude chord 2 sin(θ/2), 1 rad/s and 150 rad/s for root-mean-square rotor error. For a complete 52-tick window, with ℓ̄<sub>n</sub> the mean over the first <i>n</i> ticks,</p>
+    <div class="eq">L<sub>physical</sub> = (0.2 ℓ̄<sub>13</sub> + 0.3 ℓ̄<sub>26</sub> + 0.5 ℓ̄<sub>52</sub> + 0.1 ℓ<sub>52</sub>) / 1.1</div>
+  </details>
+  <h3>Reward progress or charge for time?</h3>
+  <p>During racing PPO I kept the pretrained controller fixed and let the planner choose its line. The scratch policy learned both parts from random weights. Both started racing with the <a href="https://arxiv.org/html/2606.27348v1#A1">Green progress reward</a>. It rewards a decrease in distance to the next gate and gives more credit for crossing near the center.</p>
+  <div class="eq">r<sub>Green</sub> = Δd + G (1 − e / h) − 4F − P<sub>ω</sub> − P<sub>u</sub></div>
+  <p>Here Δ<i>d</i> is the distance gained toward the current gate in one tick. <i>G</i> marks a valid crossing and <i>F</i> a failure. The crossing offset <i>e</i> is measured from the gate center and <i>h</i> is half the gate width.</p>
+  <p>A wider crossing might set up a faster turn. I tested a second reward, D, that gives equal credit to every valid crossing and charges four units per second from reset, including the approach.</p>
+  <div class="eq">r<sub>D</sub> = 2G − 4Δt − F (4 + C<sub>tail</sub>) − P<sub>ω</sub> − P<sub>u</sub></div>
+  <p>Both rewards penalize roll and pitch rates and abrupt changes in issued commands. The timed reward also charges for the remaining time up to six seconds if a flight fails early.</p>
+  <details>
+    <summary>Motion penalties and early failure</summary>
+    <div class="eq">
+      <div>P<sub>ω</sub> = 0.001 [(ω<sub>x</sub>/10)² + (ω<sub>y</sub>/10)²]</div>
+      <div>P<sub>u</sub> = ∑<sub>i=1</sub><sup>4</sup> a<sub>i</sub> (0.01 |δ<sub>i</sub>| + δ<sub>i</sub>²)</div>
+      <div>C<sub>tail</sub> = 4Δt ∑<sub>j=1</sub><sup>m</sup> γ<sup>j</sup></div>
+    </div>
+    <p>Rates are in rad/s. Each δ is the issued command minus its previous 6 Hz low-pass reference, divided by the command limit. The weight is 0.0001 for thrust and 0.0002 for each body rate. The tick duration Δ<i>t</i> is 1/130 s, γ is 0.9969123655 and <i>m</i> counts the ticks remaining after failure up to six seconds, with a minimum of zero.</p>
+  </details>
+  <p>After 25 million additional steps under D, local lap time fell from 5.434 s to 5.385 s, but clean finishes from the published positions fell from 43 to 40. I kept the original progress checkpoint.</p>
+</section>
 
 <section id="compare" aria-labelledby="compare-title" data-course="Split-S" data-directory="flights">
-<div class="compare-head"><div><h2 id="compare-title">Two lines through the Split-S</h2><p>Watch the return from gate seven in the default pair. Both policies reach it 4.338 seconds into the lap. The pretrained policy takes 0.577 seconds to fly the final sector. The scratch policy takes 0.738 seconds.</p></div></div>
+<div class="compare-head"><div><h2 id="compare-title">Nominal flights in 3D</h2><p>These earlier flights used a fixed vehicle model with no drag or added command delay. In the default pair, both policies reach Gate 7 at 4.338 s on the lap clock. On the return to Gate 1, the pretrained policy takes 0.577 s and the scratch policy takes 0.738 s.</p></div></div>
 <div class="comparison"><div class="panels">
-<div class="panel"><label for="left-policy">Left checkpoint</label><select id="left-policy"><option value="pretrained-d-recent">Pretrained · fastest retained</option><option value="scratch">From scratch</option><option value="pretrained-green">Pretrained · progress reward</option><option value="pretrained-d-frozen">Pretrained · lap-time reward</option><option value="pretrained-e">Pretrained · no motion penalties</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
+<div class="panel"><label for="left-policy">Left checkpoint</label><select id="left-policy"><option value="pretrained-d-recent">Pretrained · best D</option><option value="scratch">From scratch</option><option value="pretrained-green">Pretrained · Green</option><option value="pretrained-d-frozen">Pretrained · D</option><option value="pretrained-e">Pretrained · E</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
 <div class="panel"><label for="right-policy">Right checkpoint</label><select id="right-policy" data-default="scratch"></select><div class="flight" id="right-flight"></div><p class="metrics" id="right-readout"></p></div></div>
-<div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time from reset in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div></div>
+<div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Nominal flight time from reset in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div></div>
 <p id="load-status" role="status"></p><noscript><p>Enable JavaScript to play the recorded flights.</p></noscript>
 <p class="figure-note">The viewer shows each policy’s deterministic flight from the same reset. Playback includes the approach. Each lap clock starts at the first crossing of gate one and stops at the return through it.</p></section>
 
-<section class="paper-section"><h2>How close to the solver?</h2><div><p>I reconstructed the gates from Song et al.’s released nominal Split-S flight logs. My simulator uses their published Blackbird mass (0.752 kg), thrust ceiling (8.5 N per rotor) and body-rate limits. It uses symmetric arms and inertia, omits aerodynamic forces and applies commands at 130 Hz with no added delay.</p>
-<p>I used constrained minimum-time search to generate 24 feasible reference laps in that same simulator. The solver and both policies therefore raced the same course with the same vehicle limits. They ranged from <strong>4.862 to 4.977 s</strong>. The pretrained policy’s displayed lap of <strong>4.915 s</strong> falls inside that range. Its 17-trial average sits just above it.</p>
-<figure style="margin:1.2rem 0"><img src="lap-times.svg" style="display:block;width:100%;height:auto" width="570" height="225" alt="The solver reference spans 4.862–4.977 seconds. Pretrained laps span 4.915–5.015 seconds and scratch laps span 5.077–5.123 seconds."><figcaption>Each dot is a clean lap. Thirteen of the 17 pretrained laps finished under five seconds. The fastest scratch lap was 5.077 seconds.</figcaption></figure>
-<p>Each policy flew one deterministic trial and 16 sampled trials with matched action-noise seeds. Both policies saw Split-S during training and checkpoint selection. This comparison measures specialization on one familiar course.</p></div></section>
-
-<section class="paper-section"><h2>What the policy learned</h2><div><p>I trained a feedback tracker on short windows from 16 solver trajectories and reserved the other eight for evaluation starts. A planner then learned to request a motion from the tracker using the vehicle state and upcoming gates. At race time it chooses its own line, without access to the expert path or its clock.</p>
-<p>The racing objective mattered too. Starting from the same pretrained actor, I compared a reward for progress and central gate crossings with one that charged for elapsed time and rewarded any valid crossing. After the same additional training budget, mean lap time fell from 5.169 to 5.013 seconds. The fastest retained checkpoint came from a separate run with that lap-time objective.</p><p><a href="../starscream/">Read the original Starscream paper and compare flights</a></p></div></section>
-
-<section class="paper-section"><h2>What breaks under perturbations?</h2><div><p>The nominal model supplies a perfect vehicle state and a known gate map. With randomization, a disturbance can push the aircraft into a state from which it can no longer reach the reference gate on schedule. The current pretraining objective keeps scoring it against that original trajectory, even when the error was outside the policy’s control.</p>
-<p>My next question is how to preserve the learned motion prior during training with perturbations for sim-to-real transfer. When the expert line is still feasible, I want the policy to keep its pace. When a disturbance puts that line out of reach, I want it to find a new approach to the next gate. Which recovery examples and training objective can teach both behaviors?</p></div></section>
-</main><footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer><script src="../starscream/scene3d.js"></script><script src="../starscream/comparison.js?v=4" defer></script></body></html>
+<section class="paper-section">
+  <h2>How close did the nominal policy get to the solver?</h2>
+  <p>The 24 nominal reference laps ranged from 4.862 to 4.977 s. The default pretrained flight in the viewer took 4.915 s. Across one deterministic flight and 16 trials with matched action noise, the pretrained policy averaged <strong>4.981 s</strong> and the scratch policy averaged <strong>5.109 s</strong>. Both flew all 17 laps cleanly.</p>
+  <figure style="margin:1.2rem 0"><img src="lap-times.svg" style="display:block;width:100%;height:auto" width="570" height="225" alt="The solver reference spans 4.862–4.977 seconds. Pretrained laps span 4.915–5.015 seconds and scratch laps span 5.077–5.123 seconds."><figcaption>Each dot is a clean lap. Thirteen of the 17 pretrained laps finished under five seconds. The fastest scratch lap was 5.077 seconds.</figcaption></figure>
+  <p>Starting from the same pretrained policy, I ran three experiments for 25 million steps each. Keeping the Green progress reward gave a 5.169 s mean. Switching to D gave 5.013 s. Removing the two motion penalties as well (E) gave 5.008 s, a further change smaller than one simulation tick. The 4.981 s result labeled “best D” came from a separate run with D.</p>
+  <p>The course geometry comes from <a href="https://doi.org/10.1126/scirobotics.adg1462">Song et al.’s Split-S study</a>. All results here measure simulated flights on a course used in training and checkpoint selection.</p>
+</section>
+</main><footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer><script src="../starscream/scene3d.js"></script><script src="../starscream/comparison.js?v=4" defer></script><script src="splits.js" defer></script></body></html>

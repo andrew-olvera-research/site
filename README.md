@@ -11,7 +11,9 @@ Preview: `python -m http.server 8080 --directory .`.
 - `microrts/tells.html` is the archived Tells project page (the historical opponent-belief study), labeled as an archive and linked from the report. Tells remains that study's name.
 - `microrts/tools/` holds optional helpers excluded from the build: `make_figures.py` regenerates the three PNGs from the bundled data (needs Matplotlib); `export_evidence.py` re-exports the data from the original research checkout.
 - Starscream is labeled "Preprint coming soon"; RLVR (`token-level-rewards/`) is labeled a report.
-- `Andrew_Olvera_CV.pdf` is generated from the public editable `Andrew_Olvera_CV.tex` with `pdflatex`. Preserve unrelated approved facts when editing it. Starscream and Tells are provisional manuscript titles; RLVR is not a manuscript.
+- `Andrew_Olvera_CV.pdf` is the author-supplied PDF. The older TeX source is excluded from deployment and does not reproduce the current CV.
+- `starscream/assets/publication/starscream.pdf` is the frozen application copy. The new CV links to `starscream_paper.pdf` in that directory, which can be revised independently. `lestarscream/` and `atom/` are placeholders linked by the CV.
+- `starscream-optimal/split-s-v3.1.csv` contains gate crossing ticks from the eight evaluations pinned by the Starscream v3.1 recipes under `optimal/configs/exp/`. Trials are numbered from 1 within each panel. Trial 1 uses mean actions. Each timestamp is measured from reset at 130 Hz, with blanks for unreached gates. The replay compares pretrained Green at 245M racing steps with final scratch Green at 300M. The two other rows per trial are completion-selected scratch at 268.4M and the final 25M-step D continuation. The 3D viewer uses earlier nominal flights only.
 - `manippo/`, `microrts/tools/`, tests and this README remain excluded from the Jekyll build.
 
 ## Oct 29 evidence
