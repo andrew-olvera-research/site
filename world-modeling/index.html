@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>World modeling in MicroRTS | Andrew Olvera</title>
-  <meta name="description" content="From 17,800 simulator steps per second to imagined policy updates under fog of war. A research report on tokenization, continuous flow matching, and PMPO in MicroRTS.">
+  <meta name="description" content="Action-conditioned world modeling in MicroRTS. Evaluating imagined policy updates under partial observability with local and privileged critics.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="report.css">
@@ -21,14 +21,14 @@
   <header class="article-head">
     <p class="kicker">Research report</p>
     <h1>World modeling in MicroRTS</h1>
-    <p class="lead">I batched 256 strategy games in one simulator process, reaching about 17,800 game steps per second. Under fog of war, the player sees only part of the board. Can a policy learn which command to issue by imagining what it will see next?</p>
+    <p class="lead">I investigated whether a world model trained on partially observed MicroRTS games could improve policy learning through short imagined rollouts. A pretrained critic with access to the full simulator state fit its training targets more closely, but the effect of imagined updates on match outcomes depended on the critic. None of the eight policies exceeded its initial win count.</p>
     <div class="links"><a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch">Research repository on GitHub</a></div>
   </header>
 
   <section class="paper-section" id="simulation">
-    <h2>Running games in parallel</h2>
+    <h2>Batched simulation and training throughput</h2>
     <div>
-      <p>MicroRTS is a real-time strategy game where each player gathers resources, produces units, and issues commands on a grid. I passed a whole batch of games from Python to the Java engine in one call. At 24 games, one Java process ran about ten times faster than splitting the same workload across four processes. Copying observations and waiting for workers at every step made the split expensive.</p>
+      <p>MicroRTS is a real-time strategy environment in which players gather resources, produce units, and issue commands on a grid. To collect experience efficiently, I batched games in a single Java process and advanced the batch with one call from Python. At 24 games, this implementation achieved approximately ten times the throughput of four processes splitting the same workload. The latter incurred observation-copying and synchronization costs at every step.</p>
       <figure class="benchmark">
         <h3>Simulator throughput</h3>
         <table class="sweep">
@@ -42,14 +42,14 @@
         </table>
         <figcaption>Approximate aggregate rates on 16 × 16 maps. A random policy played the built-in biased random opponent in a single Java process.</figcaption>
       </figure>
-      <p>With a convolutional policy and PPO training included, the same 256-game batch ran at 9,316 steps per second on an RTX 5070 Ti. Collecting the next 128-step rollout with a frozen copy of the policy while the GPU updated the learner raised that to <strong>10,136 steps per second</strong>.</p>
+      <p>With a convolutional policy and proximal policy optimization (PPO), training on 256 parallel games reached 9,316 steps per second on an RTX 5070 Ti. Overlapping learner updates with collection of the next 128-step rollout using a frozen policy increased throughput to <strong>10,136 steps per second</strong>.</p>
     </div>
   </section>
 
   <section class="paper-section" id="tokenization">
-    <h2>Encoding what the player sees and does</h2>
+    <h2>Representing partial observations and commands</h2>
     <div>
-      <p>Under fog of war, an empty square and an unseen square mean different things. I gave the observation tokenizer the player’s board and a visibility mask. Each patch retained its position and the fraction visible. The decoder learned to recover visibility separately from the categories on visible squares, including unit ownership and type.</p>
+      <p>An unobserved cell and a visible empty cell carry different information about the opponent. I encoded the player’s view with a visibility mask and retained each patch’s position and visible fraction. The decoder reconstructed visibility separately from unit ownership, type, and other attributes of observed cells.</p>
       <figure class="position">
         <div class="boards">
           <div><h3>Player’s view</h3><img src="player-view.png" width="768" height="768" alt="Fog covers much of the board. One opposing unit is visible to the player."></div>
@@ -60,7 +60,7 @@
         </ul>
         <figcaption>One position from a held-out game. The player sees 102 of 256 squares and one of the opponent’s seven units. The policy receives the player’s view.</figcaption>
       </figure>
-      <p>I also masked patches during training and asked the encoder to predict their representations from context. A teacher with the full board supplied an additional target for visible features. For actions, I encoded the commands a player actually issued as a short list of events. The action tokenizer learned both to reconstruct each command’s fields and to predict the change associated with that command.</p>
+      <p>During training, I masked patches and predicted their representations from context. A privileged teacher with access to the full board provided an additional target for visible features. The action tokenizer represented issued commands as a sequence of events and learned to reconstruct each command’s fields and predict its effect on the encoded observation.</p>
       <table class="results">
         <caption>What the tokenizers recovered on held-out games</caption>
         <thead><tr><th scope="col">Reconstruction target</th><th scope="col">Accuracy</th></tr></thead>
@@ -70,25 +70,25 @@
           <tr><th scope="row">Issued action fields</th><td>100%</td></tr>
         </tbody>
       </table>
-      <p class="figure-note">Checkpoints were selected on validation games and evaluated on 2,048 windows from separate games. Every evaluated action event fit in the representation. Predicting its effect was harder. The selected action tokenizer reached 0.815 cosine similarity between predicted and observed changes, where 1 means perfect directional agreement. <a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/blob/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f/docs/micro-rts/WORLD_ACTION_V2_TOKENIZER_EVAL.md">Tokenizer evaluation</a></p>
+      <p class="figure-note">I selected checkpoints on validation games and evaluated them on 2,048 windows from separate games. The representation accommodated every action event in this evaluation. Predicted and observed changes had a cosine similarity of 0.815. <a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/blob/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f/docs/micro-rts/WORLD_ACTION_V2_TOKENIZER_EVAL.md">Tokenizer evaluation</a></p>
     </div>
   </section>
 
   <section class="paper-section" id="flow">
-    <h2>Imagining a move in continuous space</h2>
+    <h2>Action-conditioned dynamics in latent space</h2>
     <div>
-      <p>I modeled the change between two encoded observations. Given the current representation and a command, a rectified-flow model learns to transform noise into a plausible change. During training, I mixed noise with an observed change and trained the model to predict the direction along that path. At sampling time, following the learned directions gives a change to add to the current representation. Those integration steps predict <em>one</em> game transition.</p>
-      <p>The simulator also let me ask what a different command would have changed. From a cloned position, I could hold the opponent’s command fixed, change my own, and record the resulting observation. That gives the world model a matched pair of consequences from the same starting board.</p>
-      <p>For repeated policy queries, I used a deterministic one-step version of the dynamics. It starts with the learned effect of the command, adds a trained correction, and passes the resulting continuous representation into the next step. This is the transition the policy uses during imagination. <a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/blob/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f/src/micro-rts/models/incomplete_info/world_action/clustered_codebook/dynamics/ego_style_flow.py">Flow model implementation</a></p>
+      <p>I modeled the difference between successive encoded observations with a rectified flow conditioned on the current representation and command. Training interpolated between noise and the observed difference and supervised the velocity along that path. Integrating the learned velocity field produces a displacement for one game transition.</p>
+      <p>Cloning simulator states allowed me to vary the player’s command while holding the opponent’s command fixed. Each pair of continuations provides a direct comparison of the consequences of alternative actions from a common state.</p>
+      <p>For repeated policy queries, I used a deterministic one-step transition. It adds a learned correction to the action tokenizer’s predicted effect and propagates the resulting continuous representation through the rollout. <a href="https://github.com/AndrewOlvera-byte/AO-OpenResearch/blob/eb3b3e5a9c9e87b1db0bf60d19952c67390d275f/src/micro-rts/models/incomplete_info/world_action/clustered_codebook/dynamics/ego_style_flow.py">Flow model implementation</a></p>
     </div>
   </section>
 
   <section class="paper-section" id="policy-learning">
-    <h2>Policy learning under fog of war</h2>
+    <h2>Policy optimization and evaluation under partial observability</h2>
     <div>
-      <p>Each imagined rollout starts at a recorded player observation. The policy samples a command using the engine’s legal-action mask. After that first move, the world model supplies the next representation, estimated reward, and probability that play continues. A learned mask constrains the next command.</p>
-      <p>PMPO uses these short rollouts to update the policy. It compares the estimated return from a sampled command with the critic’s estimate at the starting state. It raises the probability of commands with positive advantage and lowers it for those with negative advantage, averaging the two groups separately. I kept the world model fixed during these updates and used a frozen reference policy to limit drift.</p>
-      <p>In a separate experiment, I tested whether adding four-step imagined updates improved match results. The actor always saw a single fogged frame. I compared a critic trained on that view with a pretrained critic that could see the full state.</p>
+      <p>I initialized each imagined rollout from a recorded player observation and sampled the first command using the simulator’s legal-action mask. The world model then predicted the next representation, reward, and continuation probability. A learned mask constrained subsequent commands.</p>
+      <p>For PMPO updates, I estimated advantage by subtracting the critic’s value at the initial state from the estimated rollout return. I averaged contributions from positive and negative advantages separately, increasing the probability of commands in the former group and decreasing it in the latter. I froze the world model and used a fixed reference policy to limit drift.</p>
+      <p>In a separate experiment, I compared training on real transitions alone with training augmented by four-step imagined rollouts. The actor always observed a single frame under fog of war. One critic received the same observation as the actor, while a pretrained critic had access to the full simulator state.</p>
       <table class="results">
         <caption>Games won after a fixed training budget</caption>
         <thead><tr><th scope="col">Training critic</th><th scope="col">Real updates</th><th scope="col">Real + imagined</th></tr></thead>
@@ -97,8 +97,8 @@
           <tr><th scope="row">Pretrained, full state</th><td>3 / 32</td><td>5 / 32</td></tr>
         </tbody>
       </table>
-      <p class="figure-note">Two training seeds per setting, each with 262,144 real learner transitions. Each final policy played 16 games across two maps, four opponents, and both starting seats.</p>
-      <p>None of the eight trained policies exceeded its initial win count. The full-state critic fit its training targets more closely, but imagined updates had mixed effects on wins. The next question is whether the model can rank two legal commands correctly when the simulator can play out both from the same position.</p>
+      <p class="figure-note">I trained two seeds per condition with 262,144 real learner transitions per seed. Each final policy played 16 games spanning two maps, four opponents, and both starting positions.</p>
+      <p>Adding imagined updates reduced wins from 5 to 1 in 32 games with the partially observed critic and increased wins from 3 to 5 with the pretrained full-state critic. These small samples provide little evidence of a consistent benefit. A direct test of the dynamics model would compare its ranking of legal commands with paired simulator outcomes from identical positions.</p>
     </div>
   </section>
 </main>

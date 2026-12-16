@@ -20,19 +20,19 @@
 <figure class="hero-film"><div class="film-frame"><video controls playsinline muted preload="metadata" poster="assets/publication/outer-014-poster.webp" aria-label="Simulated flight of the pretrained Transformer on the outer hairpin course"><source src="assets/publication/outer-014.mp4" type="video/mp4"></video><button id="play-film" type="button" hidden>Play flight</button></div><figcaption><b>Simulated flight · Outer hairpin</b><span>Pretrained Transformer · 6.93 s</span></figcaption></figure>
 </header>
 <nav class="paper-outline" aria-label="On this page">
-  <a href="#method">The motion code</a><a href="#results">The experiment</a><a href="#compare">Compare flights</a>
+  <a href="#method">Method</a><a href="#results">Results</a><a href="#compare">Compare flights</a>
 </nav>
 <section class="paper-section abstract" id="abstract">
-  <h2>Setting up the next turn</h2>
-  <div id="introduction"><p>Two quadrotors can pass through the center of a gate at the same speed. If one is already banking into the next turn and the other is still carrying its speed straight ahead, they face very different flights to the next gate. Can a planner learn to recognize the motion a turn calls for by watching how an expert approaches it?</p></div>
+  <h2>Abstract</h2>
+  <div id="introduction"><p>A quadrotor racing policy must select a maneuver that positions the vehicle for subsequent gates and generate the commands needed to execute it. In my initial experiments, policies distilled from classical controllers generalized to unseen courses, but much of that advantage disappeared during reinforcement learning (RL). I investigated whether predicting future expert motion would provide a more persistent prior for racing. Starscream separates motion selection from execution through a learned representation shared by a planner and a feedback controller. Across 80 held-out simulated courses, predictive pretraining increased clean lap completion from <strong>27.5% to 53.0%</strong> at a fixed racing budget.</p></div>
 </section>
 <section class="paper-block" id="method">
-  <h2>What the expert can teach before a race</h2>
+  <h2>Learning a motion representation for feedback control</h2>
   <div class="figure-story">
     <div id="related">
-      <p>An expert lap provides a training signal at every point along the course. Pause it just before a hairpin and look 0.4 seconds ahead. That stretch of flight records how the aircraft slows, banks, and changes direction. In Starscream, an encoder compresses each such stretch into 64 numbers, a <strong>motion code</strong>. A feedback controller called the tracker learns to reproduce the motion by adjusting thrust and body rates as the simulated aircraft moves.</p>
-      <p>The encoder and tracker first practice on short segments from expert flights across 150 layouts, then refine their tracking on full laps. To check whether the code actually steers the aircraft, I gave the tracker the same 90 starting states and reference segments twice. With the matching codes, its average normalized tracking loss was 0.075. Shuffling the codes across segments raised it to 7.96.</p>
-      <p>The racing planner has to choose a code before it knows how the turn plays out. It sees the current aircraft state, the previous command, and the next two gates. During pretraining, it predicts the code the encoder assigned to the expert's upcoming motion. It then practices with the frozen tracker in simulation. Once racing begins, the planner can request a tighter line or an earlier turn whenever that earns a better reward.</p>
+      <p>I generated expert trajectories across 150 layouts using model predictive contouring control (MPCC). A privileged encoder maps the current observation and the next 0.4 s of expert motion to a <strong>64-dimensional motion code</strong>. A feedback controller, the tracker, conditions on this code and the current vehicle state to produce collective thrust and body-rate commands at 130 Hz.</p>
+      <p>I jointly trained the encoder and tracker by backpropagating trajectory error through differentiable simulation. To measure dependence on the code, I repeated 90 reserved segments from identical initial states. Shuffling the codes increased mean normalized tracking loss from 0.075 to 7.96. I then refined both networks on complete reference laps using reference-conditioned RL.</p>
+      <p>After freezing the encoder and tracker, I pretrained a Transformer planner to predict the expert code from the vehicle state, previous command, and relative geometry of the next two gates. Closed-loop alignment then penalized physical tracking error when the planner supplied the code. During racing RL, the planner could depart from the expert trajectory and select its own racing line through the frozen tracker.</p>
     </div>
     <figure class="paper-figure">
       <img src="assets/paper-figures/figure-1.webp?v=2372a07926" width="1008" height="988" loading="lazy" alt="Control loop from gate observations through the planner, motion code, and tracker to thrust and body rates, with the training variants below.">
@@ -41,12 +41,12 @@
   </div>
 </section>
 <section class="paper-block" id="results">
-  <h2>Does predicting the motion help?</h2>
+  <h2>Effect of predictive pretraining on generalization</h2>
   <div class="figure-story">
     <div id="evaluation">
-      <p>I gave two Transformer planners the same trained tracker, the same practice flying with it, and the same racing budget. One planner had also practiced predicting the expert's motion code. This comparison isolates what that prediction step contributes when both planners already have access to the same maneuvers.</p>
-      <p>Across 80 held-out simulated courses with nominal aircraft dynamics, prediction increased clean completion from <strong>27.5% to 53.0%</strong>. A clean lap required every gate in order and a crossing of the return gate within 90 seconds. On attempts both planners finished cleanly, the pretrained planner was also faster, by 0.90 to 1.25 seconds per lap across three training seeds.</p>
-      <p>How far did that advantage travel? For 20 course layouts, I changed gate spacing, opening size, and elevation to test increasingly unfamiliar versions of the same turns. On the base layouts, prediction added 33.1 percentage points of completion. On the most altered versions, the advantage narrowed to 10.0 points, and even the pretrained planner finished only 28.5% of attempts.</p>
+      <p>To isolate the contribution of motion prediction, I compared pretrained and randomly initialized Transformer planners with the same frozen tracker, closed-loop alignment procedure, and racing RL budget. A clean lap required passing all gates in sequence and crossing the return gate within 90 s.</p>
+      <p>Under nominal dynamics, mean clean completion across three training seeds increased by <strong>25.5 percentage points</strong>. On attempts both planners completed cleanly, the pretrained planner reduced mean lap time by 0.90–1.25 s across seeds. Linear probes also recovered the expert’s upcoming change in velocity more accurately from pretrained planner features after racing RL.</p>
+      <p>I varied gate spacing, opening size, and elevation within 20 matched course families. The completion advantage declined from 33.1 percentage points on the base layouts to 10.0 points under the largest geometric shift. On those layouts, the pretrained planner completed only 28.5% of attempts.</p>
     </div>
     <figure class="paper-figure">
       <img src="assets/paper-figures/figure-6.webp?v=b4ccbe81d7" width="1008" height="1572" loading="lazy" alt="Clean completion for paired training seeds on 80 courses, followed by completion rates on base, mildly altered, and more strongly altered layouts.">
@@ -54,9 +54,9 @@
     </figure>
   </div>
 <section id="compare" aria-labelledby="compare-title">
-<h3 id="compare-title">Flight comparisons</h3>
-<p class="figure-note">These six replays were selected because the pretrained Transformer completed each lap. Here the scratch policies learn thrust and body rates directly. The experiment above uses a different baseline in which both planners share the frozen tracker.</p>
-<div class="compare-head"><div><p>Select Top view and pause the hairpin replay just before a gate. Scrub forward on the shared clock to see how each approach shapes the path to the next gate.</p></div><label class="course-label" for="course">Course
+<h3 id="compare-title">Full training pipeline and flight comparisons</h3>
+<p class="figure-note">Under modeled plant and state estimation perturbations, the full randomized training pipeline achieved <strong>55.9% clean completion</strong> compared with <strong>31.9%</strong> for a Transformer trained by direct RL from scratch at the same RL budget. This comparison changes both the training procedure and the controller. The scratch policies in the viewer learn thrust and body rates directly, whereas the planner ablation above holds the tracker fixed.</p>
+<div class="compare-head"><div><p>I selected six courses on which the pretrained Transformer completed the lap. The synchronized replays illustrate differences in approach and exit trajectories. Their selection favors the pretrained Transformer, so the aggregate evaluation provides the estimate of completion rates.</p></div><label class="course-label" for="course">Course
 <select id="course"><optgroup label="Within the reference envelope"><option value="id-019">Hairpin · ID-019</option><option value="id-036">Figure eight · ID-036</option></optgroup><optgroup label="Mild geometry shift"><option value="near-016">Flow · NEAR-016</option><option value="near-018">Chicane · NEAR-018</option></optgroup><optgroup label="Larger geometry shift"><option value="outer-002">Slalom · OUTER-002</option><option value="outer-014" selected>Hairpin · OUTER-014</option></optgroup></select></label></div>
 <div class="comparison">
 <div class="panels">
@@ -65,12 +65,12 @@
 </div>
 <div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
 </div><p id="load-status" role="status"></p>
-<noscript><p>Enable JavaScript for paired playback. The hero flight and paper are available above.</p></noscript>
+<noscript><p>Enable JavaScript for paired playback. The recorded flight and manuscript are available above.</p></noscript>
 </section>
 </section>
-<section class="paper-section" id="discussion"><h2>What limits a recovery?</h2>
-  <div id="conclusion"><p>A missed gate on an unfamiliar course leaves two possibilities open. The planner may have chosen the wrong motion on approach, or the tracker may have struggled to execute what the turn required. A follow-up experiment would restart the aircraft just before the miss and supply the expert's code. A successful recovery would show that the tracker could make the turn from that state given a different request.</p>
+<section class="paper-section" id="discussion"><h2>Separating planning and tracking failures</h2>
+  <div id="conclusion"><p>A missed gate alone cannot establish whether the planner selected an infeasible maneuver or the tracker failed to execute a feasible one. To distinguish these cases, I would restart the simulation from the same state before a miss and replace the predicted code with one derived from a feasible expert recovery. Successful recovery would establish that the frozen tracker could execute at least one alternative from that state. Failure would leave open whether the reference, its encoding, or the tracker limited recovery.</p>
   <p><a href="assets/publication/starscream.pdf">Read the full paper and evaluation appendices</a></p></div>
 </section>
-</main><footer class="foot"><div class="wrap"><a href="../#publications">All publications</a><a href="#top">Back to top</a></div></footer>
+</main><footer class="foot"><div class="wrap"><a href="../#publications">All manuscripts</a><a href="#top">Back to top</a></div></footer>
 <script src="scene3d.js"></script><script src="comparison.js?v=4" defer></script></body></html>

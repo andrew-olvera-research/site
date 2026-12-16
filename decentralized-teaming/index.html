@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Decentralized Multi-Agent Teaming | Andrew Olvera</title>
-  <meta name="description" content="Explore how drone teams share observations under limited communication, from a collective perception experiment to a simulated urban search and rescue mission.">
+  <meta name="description" content="Collective perception and decentralized viewpoint planning in simulated quadrotor teams under bandwidth constraints and delayed communication.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="../assets/navigation.css">
@@ -20,12 +20,12 @@
   <header class="article-head">
     <p class="kicker">Collective perception · Multi-agent systems</p>
     <h1>Decentralized Multi-Agent Teaming</h1>
-    <p class="lead">A drone can spot a survivor long before a rescue crew knows where to look. I study how small teams of aircraft choose what to inspect, share what they find and keep searching when communication is limited.</p>
+    <p class="lead">I studied the effect of limited communication on collective perception and search in two simulated quadrotor teams. In a four-aircraft task, sharing observations at 64 kb/s reduced median fleet travel by 65.3% across three matched fields. In a ten-aircraft urban search, I measured the delay between local observations and their availability to a central coordinator.</p>
   </header>
 
   <section class="paper-section" id="replay">
-    <h2>Urban search and rescue</h2>
-    <p>Ten simulated quadrotors search one square kilometer. Each builds a local picture of the city. Watch the gap between what the fleet has seen and what the ground station has received. An orange marker appears only when a survivor report reaches the ground.</p>
+    <h2>Urban search under delayed communication</h2>
+    <p>Ten simulated quadrotors searched a 1 km² urban environment containing 16 synthetic survivor locations. I recorded when each map cell first became visible to the fleet and when the corresponding observation reached the ground station. The difference measures how far the shared map lags behind local coverage.</p>
     <figure>
       <div class="viewer">
         <div class="city-bar settings" id="city-settings" hidden>
@@ -66,9 +66,9 @@
   </section>
 
   <section class="paper-section" id="coordination">
-    <h2>Who decides where to look?</h2>
-    <p>The city search combines central coordination with decentralized planning. The ground station divides the work into sectors across 72 buildings. Within its sector, each drone chooses where to look next using its own map of 10 m cells. It passes observations through a radio mesh and can keep planning while those observations are in transit.</p>
-    <p>At 145 seconds in the next-best-view replay, the aircraft had seen 3,568 cells. The ground station knew about 3,220. A coordinator looking only at the ground map could send another aircraft to repeat work the team had already done.</p>
+    <h2>Decentralized viewpoint selection</h2>
+    <p>The ground station assigned sectors spanning 72 buildings. Each aircraft maintained its own map of 10 m cells and selected viewpoints within its sector while relaying observations over a radio mesh. Local planning continued while reports were in transit.</p>
+    <p>At 145 s in the next-best-view run, the fleet had observed 3,568 cells and the ground station had received 3,220. A coordinator relying on the ground map alone would still classify 348 observed cells as unexplored.</p>
     <dl class="methods">
       <dt>Next-best-view</dt><dd>Each aircraft scores short sequences of viewpoints by how many unseen cells they would reveal. Earlier observations carry more weight. The aircraft takes the first step, updates its map and plans again.</dd>
       <dt>Potential field</dt><dd>Clusters of unseen cells draw each aircraft toward the edge of its search. Recent visits make a return to the same area less attractive.</dd>
@@ -76,8 +76,8 @@
   </section>
 
   <section class="paper-section" id="results">
-    <h2>When could responders act?</h2>
-    <p>Both planners delivered the first report at 71 seconds. With next-best-view, the ground station had all 16 locations by 337 seconds, over a minute and a half before it had the full map. A rescue team could begin checking those leads while the drones continue searching.</p>
+    <h2>Coverage and reporting latency</h2>
+    <p>Both planners delivered the first survivor report at 71 s. The ground station received all 16 reports by 337 s with next-best-view planning and by 356 s with potential-field planning. In the next-best-view run, the last survivor report preceded delivery of the complete map by 103 s.</p>
     <div class="table-wrap"><table>
       <caption>First recorded time at each milestone, in simulated seconds</caption>
       <thead><tr><th scope="col">Milestone</th><th scope="col">Next-best-view</th><th scope="col">Potential field</th></tr></thead>
@@ -88,7 +88,7 @@
         <tr><th scope="row">All 10,000 cells received</th><td>440 s</td><td>455 s</td></tr>
         <tr><th scope="row">All ten aircraft landed</th><td>622.0 s</td><td>645.2 s</td></tr>
       </tbody></table></div>
-    <p class="figure-note">I ran each planner once with the same map, observation seed and network settings. Next-best-view made 473 viewpoint decisions and the potential field planner made 525. More trials would be needed to establish a consistent advantage.</p>
+    <p class="figure-note">I evaluated each planner once on the same map with the same observation seed and network settings. The next-best-view planner made 473 viewpoint decisions and the potential-field planner made 525. The observed differences describe this paired scenario. Estimating their consistency requires repeated trials across maps and network conditions.</p>
     <details>
       <summary>Flight simulation and localization</summary>
       <p>Both fleet runs used Flightmare dynamics and compiled PX4 controllers at 250 Hz. Guidance used simulated attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias. Minimum sampled separation was 9.00 m in each run, with zero recorded building contacts.</p>
@@ -103,10 +103,10 @@
   </section>
 
   <section class="paper-section" id="arena">
-    <h2>How much search does sharing save?</h2>
-    <p>In the city, the ground station collects the evidence. To study fully decentralized decisions, I gave four simulated quadrotors a simpler task. Each must decide which of two colors covers most of a 400-tile floor. Each needs evidence from 201 distinct tiles of one color before it can vote and return home.</p>
-    <p>Suppose one aircraft inspects a blue tile and shares the result with two neighbors. Both can skip that visit. Even if they relay the observation back, the tile counts only once in each aircraft’s local tally.</p>
-    <p>I scheduled a network split from 75 to 100 seconds. Each aircraft could keep inspecting tiles and sharing within its group. I varied the radio bandwidth and compared those flights with a baseline where each aircraft gathered all of its own evidence.</p>
+    <h2>Collective perception under bandwidth constraints</h2>
+    <p>To isolate the effect of communication on decentralized decisions, I removed the ground station and assigned four simulated quadrotors a common estimation task. Each aircraft had to identify the majority color of a 400-tile floor. A valid decision required observations of 201 distinct tiles of the same color before returning home.</p>
+    <p>Each aircraft maintained a local set of observed tile identities. A relayed observation could replace a physical inspection by the recipient, and repeated transmissions of the same observation counted only once toward its decision.</p>
+    <p>I compared independent exploration with three bandwidth limits and scheduled a network partition from 75 to 100 s. Aircraft could continue observing and communicating within their own group. <strong>The 8 kb/s results are preliminary.</strong> Packets crossed the scheduled partition in two runs included in that row.</p>
     <div class="table-wrap"><table class="arena-data">
       <caption>Distance-and-novelty planner · Medians across three matched fields per condition</caption>
       <thead><tr><th scope="col">Sharing</th><th scope="col">Inspections</th><th scope="col">Fleet distance</th><th scope="col">Last landing</th></tr></thead>
@@ -117,20 +117,14 @@
         <tr><th scope="row">512 kb/s</th><td>314</td><td style="--distance:34.7%">956 m</td><td>165 s</td></tr>
       </tbody>
     </table></div>
-    <p>At 64 kb/s the team flew about 65% less distance than it did in isolation. Increasing bandwidth to 512 kb/s produced the same median time and distance on these fields. My next question is how each drone can learn which observations to send first when a link is available only briefly.</p>
-    <p class="figure-note">Across both planners, all 24 simulated flights ended with correct votes and landings. Twenty passed every check. In four 8 kb/s flights, packets crossed a scheduled network split, including two runs in the table. I retained those runs in the medians. All 60 separate planar trials passed their checks. <a href="data/metrics.csv">Trial data (CSV)</a></p>
+    <p>At 64 kb/s, sharing reduced median fleet distance by 65.3% relative to independent exploration, from 2,752 to 956 m. Increasing bandwidth to 512 kb/s produced the same median distance and landing time across these three fields.</p>
+    <p class="figure-note">Across both planners, all 24 simulated flights ended with correct votes and landings. Four flights at 8 kb/s violated the scheduled partition, including the two retained in the reported medians. The other 20 flights and all 60 separate planar trials passed their checks. <a href="data/metrics.csv">Trial data (CSV)</a></p>
   </section>
 
   <section class="paper-section" id="response">
-    <h2>From a shared map to a rescue plan</h2>
-    <p>The product I want to build is a search map for civilian response teams. A coordinator should be able to tell where someone may need help, how recently a drone saw them and which areas still need a first look.</p>
-    <h3>Search and rescue</h3>
-    <p>After a flood, a swarm of small drones could search rooftops across several neighborhoods. A report would carry a location, a timestamp, an estimate of position uncertainty and an image for a responder to review. A second drone could revisit an ambiguous sighting. If the connection drops, the aircraft could store the evidence and send urgent location reports first when contact resumes.</p>
-    <p>With a verified location, a dispatcher could direct a boat or a rescue helicopter to the people who need it. Fewer search passes would leave crews more time and fuel to reach survivors.</p>
-    <h3>Wildfire response</h3>
-    <p>A drone swarm working under <a href="https://uas.nifc.gov/">incident command</a> could update the same map as a fire perimeter changes. Each segment would show when it was last observed, so planners could tell a recent change from a gap in coverage. Incident commanders could then prioritize areas for crews and airtankers, reserving limited tanker flight time for the response itself.</p>
-    <h3>What I would measure next</h3>
-    <p>These applications are proposals. The simulations measure coverage, reporting and flight distance. To evaluate the product, I would compare time to the first verified location, missed or false reports and crewed flight minutes spent searching with and without the shared map.</p>
+    <h2>Limitations and future work</h2>
+    <p>These experiments measure the value of an observation in two ways. A shared tile can eliminate a redundant inspection by another aircraft. In the urban search, an observation can update an aircraft’s local plan well before it reaches the coordinator. The next question is how an aircraft should prioritize transmissions when contact is intermittent.</p>
+    <p>I would compare transmission policies under matched communication budgets, measuring redundant travel, reporting delay, and the age of the ground station’s map. The urban simulation assumes synthetic target locations. Evaluating a complete search and rescue system would also require visual detection and verification, including measurements of missed and false reports.</p>
   </section>
 </main>
 <footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer>
