@@ -28,7 +28,7 @@
   }
   select.onchange = changeClip;
   select.labels[0].hidden = false;
-  document.querySelector('a[href="#replays"]').addEventListener('click', () => {
+  document.querySelector('#sorting a[href="#replays"]').addEventListener('click', () => {
     select.value = 'sort_two';
     changeClip();
   });

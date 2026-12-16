@@ -1,0 +1,212 @@
+/* The two reports share the panel and arrow conventions of the Starscream paper. */
+.architecture {
+  --navy: #19344d;
+  --wire: #496175;
+  --teal: #006f6b;
+  --gap: clamp(2rem, 4vw, 3rem);
+  max-width: 48rem;
+  margin: 2rem auto;
+  color: #162a38;
+  font: 400 .92rem/1.4 var(--sans);
+  break-inside: avoid;
+}
+.diagram-title {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  background: #f0f3f5;
+  font-size: 1.04rem;
+  font-weight: 650;
+  padding-right: .5rem;
+}
+.diagram-title > b {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  flex: none;
+  align-self: stretch;
+  min-height: 2.25rem;
+  background: var(--navy);
+  color: white;
+}
+.diagram-flow {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--gap);
+  position: relative;
+  margin: 1rem 0 1.5rem;
+}
+.diagram-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .22rem;
+  background: #f1f4f6;
+  min-height: 5rem;
+  padding: .7rem .35rem;
+  text-align: center;
+}
+.diagram-node > b { font-weight: 650; }
+.diagram-node > small { font-size: .82rem; line-height: 1.35; }
+.diagram-node.model { background: #e4f2ef; color: var(--teal); }
+.diagram-node.target { background: #fff1e7; color: #93431e; }
+.diagram-node .katex, .signal .katex { font-size: 1.18em; }
+.diagram-node + .diagram-node::before, .diagram-node + .diagram-node::after,
+.bypass::after, .feedback::after, .transfer::after {
+  content: "";
+  position: absolute;
+  color: var(--wire);
+}
+.diagram-node + .diagram-node::before {
+  right: 100%;
+  top: 50%;
+  width: var(--gap);
+  border-top: 2px solid;
+}
+.diagram-node + .diagram-node::after, .bypass::after, .feedback::after, .transfer::after {
+  width: .48rem;
+  height: .48rem;
+  border: solid;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  right: calc(100% + 2px);
+  top: calc(50% - .24rem);
+}
+.signal, .transfer {
+  font-size: .86rem;
+  text-align: center;
+  color: var(--wire);
+}
+.diagram-title + .signal { margin: .85rem 0; }
+.diagram-flow + .signal { margin: -.7rem 0 1.35rem; }
+.signal + .diagram-flow { margin-top: 0; }
+/* Bypass and return paths land at the centres of the four equally spaced nodes. */
+.control-loop {
+  --half: calc((100% - 3 * var(--gap)) / 8);
+  margin: 2.8rem 0 3.35rem;
+}
+.bypass, .feedback {
+  --line: var(--teal);
+  position: absolute;
+  right: var(--half);
+  left: var(--half);
+  height: 1.65rem;
+  bottom: 100%;
+  border: 2px solid var(--line);
+  border-bottom-width: 0;
+  color: var(--line);
+  display: flex;
+  justify-content: center;
+}
+.bypass.from-encoder { left: calc(3 * var(--half) + var(--gap)); }
+.feedback {
+  --line: var(--wire);
+  top: 100%;
+  bottom: auto;
+  border-width: 0 2px 2px;
+  align-items: end;
+}
+.bypass::after, .transfer::after {
+  color: var(--teal);
+  right: calc(-.24rem - 2px);
+  top: auto;
+  bottom: 2px;
+  transform: rotate(135deg);
+}
+.feedback::after {
+  left: calc(-.24rem - 2px);
+  top: 2px;
+  transform: rotate(-45deg);
+}
+.bypass > span, .feedback > span {
+  padding-inline: .55rem;
+  background: white;
+  transform: translateY(-54%);
+  font-size: .88rem;
+  text-align: center;
+}
+.feedback > span { transform: translateY(54%); }
+.transfer {
+  position: relative;
+  margin: -1.5rem 0 0;
+  padding: .8rem 0 .8rem calc(50% + .9rem);
+  text-align: left;
+  color: var(--teal);
+}
+.transfer::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  border-left: 2px dashed;
+}
+.transfer::after { right: calc(50% - .24rem); }
+.language-run { display: contents; }
+.language-run .diagram-flow { margin-top: 0; }
+.architecture figcaption {
+  border-top: 1px solid var(--rule);
+  padding-top: .7rem;
+}
+@media (max-width: 720px) {
+  .architecture { --gap: 1.5rem; max-width: 28rem; }
+  .diagram-title { font-size: .94rem; gap: .55rem; }
+  .diagram-flow { grid-auto-flow: row; }
+  .diagram-node { min-height: 3.5rem; padding: .45rem; gap: .1rem; }
+  .diagram-node + .diagram-node::before {
+    left: calc(50% - 1px);
+    top: auto;
+    bottom: 100%;
+    width: 0;
+    height: var(--gap);
+    border: 0;
+    border-left: 2px solid;
+  }
+  .diagram-node + .diagram-node::after {
+    right: calc(50% - .24rem - 1px);
+    top: auto;
+    bottom: calc(100% + 2px);
+    transform: rotate(135deg);
+  }
+  .control-loop { margin: 1rem 1.7rem 1.65rem; grid-auto-rows: 1fr; }
+  .bypass, .feedback {
+    width: 1.15rem;
+    height: auto;
+    inset: var(--half) 100% var(--half) auto;
+    border-width: 2px 0 2px 2px;
+    align-items: center;
+  }
+  .bypass.from-encoder { top: calc(3 * var(--half) + var(--gap)); left: auto; }
+  .feedback { inset: var(--half) auto var(--half) 100%; border-width: 2px 2px 2px 0; }
+  .bypass > span, .feedback > span {
+    writing-mode: vertical-rl;
+    padding: .45rem 0;
+    transform: translateX(-54%) rotate(180deg);
+    font-size: .8rem;
+  }
+  .feedback > span { transform: translateX(54%); }
+  .bypass::after { bottom: calc(-.24rem - 2px); right: 2px; transform: rotate(45deg); }
+  .feedback::after { top: calc(-.24rem - 2px); left: 2px; transform: rotate(-135deg); }
+  /* Both sources feed the adapter. Keep the target separate from the demonstrations. */
+  .language-run {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap) .5rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .language-run .diagram-flow { display: contents; }
+  .language-run .diagram-node + .diagram-node { grid-column: 1 / -1; }
+  .transfer {
+    display: grid;
+    align-content: center;
+    margin: 0;
+    padding: .45rem;
+    text-align: center;
+    background: #e4f2ef;
+  }
+  .transfer::before { top: 100%; bottom: calc(-1 * var(--gap)); }
+  .transfer::after { bottom: calc(2px - var(--gap)); }
+  .language-run .diagram-node:nth-child(2)::before { left: calc(75% + 1px); }
+  .language-run .diagram-node:nth-child(2)::after { right: calc(25% - .24rem - 3px); }
+}

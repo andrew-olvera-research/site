@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="../starscream/publication.css">
   <link rel="stylesheet" href="../assets/navigation.css">
   <link rel="stylesheet" href="report.css">
+  <link rel="stylesheet" href="../assets/architecture.css">
+<link rel="stylesheet" href="../assets/math.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
 </head>
 <body>
 <a class="skip" href="#top">Skip to content</a>
@@ -46,6 +50,7 @@
   <option value="near-015">Near-015 · sample 6</option>
   <option value="near-019">Near-019 · mean action</option>
 </select></label></div>
+<figure id="flight-replays">
 <div class="comparison">
 <div class="panels">
 <div class="panel"><label for="left-policy">Left method</label><select id="left-policy"><option value="physical">Simulator-assisted</option><option value="plain">Policy alone</option><option value="imagined">Model-only search</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
@@ -54,7 +59,8 @@
 <div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
 </div><p id="load-status" role="status"></p>
 <noscript>Enable JavaScript to compare the recorded flights.</noscript>
-<p class="figure-note">The six replays illustrate changes in outcome under mild geometric shift. Within each example, all three methods share the same checkpoint, course, and action-noise sequence.</p>
+<figcaption><a class="figure-number" href="#flight-replays">Figure 1.</a> The six replays illustrate changes in outcome under mild geometric shift. Within each example, all three methods share the same checkpoint, course, and action-noise sequence.</figcaption>
+</figure>
 </section>
 
 <section class="paper-section" id="world">
@@ -62,39 +68,61 @@
   <h2>Action-conditioned latent dynamics</h2>
   <p>At 130 Hz, the immediate change in vehicle state can be small even after a large change in thrust. Each 100 ms prediction interval therefore spans 13 control steps and preserves the order of the applied commands. The predictor can distinguish maneuvers with the same mean command but different timing.</p>
   <p>The pretraining corpus contained 100 million simulated transitions from racing, recovery attempts, and flights under perturbed dynamics. It also included alternative command sequences executed from identical starting states. All three model sizes trained on this corpus.</p>
-  <p>I adapted <a href="https://arxiv.org/abs/2611.12732">Σ-LeWM</a> to state-based flight. The encoder sees the vehicle relative to the active gate, its orientation and velocities, rotor speeds, and the next two gate apertures. The 10M model masks the previous command in this observation. Its seven-layer causal transformer uses up to three state and action pairs.</p>
+  <p>I adapted <a href="https://arxiv.org/abs/2611.12732">\(\Sigma\)-LeWM</a> to state-based flight. The encoder sees the vehicle relative to the active gate, its orientation and velocities, rotor speeds, and the next two gate apertures. The 10M model masks the previous command in this observation. Its seven-layer causal transformer uses up to three state and action pairs.</p>
+  <figure class="architecture" id="flight-architecture">
+    <div class="diagram-title"><b>A</b> Latent dynamics at 100 ms intervals</div>
+    <div class="diagram-flow">
+      <div class="diagram-node"><b>Flight state</b><span>\(o_{13k}\)</span><small>Vehicle and gates</small></div>
+      <div class="diagram-node model"><b>Encoder \(E\)</b><span>\(z_k \in \mathbb{R}^{256}\)</span></div>
+      <div class="diagram-node model"><b>Transformer \(F\)</b><span>\((z_j,U_j)_{j=k-2}^{k}\)</span></div>
+      <div class="diagram-node"><b>Next state</b><span>\(\hat z_{k+1}\)</span><small>Latent prediction</small></div>
+    </div>
+    <div class="signal">Each \(U_j\) contains 13 applied commands in time order.</div>
+    <div class="diagram-title"><b>B</b> Racing policy at 130 Hz</div>
+    <div class="diagram-flow control-loop">
+      <div class="diagram-node"><b>Observation</b><span>\(o_t\)</span></div>
+      <div class="diagram-node"><b>Frozen \(E\)</b><span>\(z_t\)</span></div>
+      <div class="diagram-node model"><b>Planner \(\pi\)</b><span>\(c_t \in \mathbb{R}^{64}\)</span><small>Motion code</small></div>
+      <div class="diagram-node model"><b>Controller \(C\)</b><span>\(u_t^{\mathrm{issued}}\)</span><small>Thrust and body rates</small></div>
+      <div class="bypass from-encoder"><span>Encoded state</span></div>
+      <div class="feedback"><span>Vehicle dynamics and next observation</span></div>
+    </div>
+    <figcaption><a class="figure-number" href="#flight-architecture">Figure 2.</a> LeStarscream uses the same encoder at two rates. The racing planner receives the previous issued command \(u_{t-1}^{\mathrm{issued}}\) alongside the current state \(z_t\). The student in <a href="#trajectory-architecture">Figure 5</a> uses \(F\) to forecast intermediate states.</figcaption>
+  </figure>
   <div class="equations" aria-label="State encoder and transition model">
-    <div><i>z</i><sub>k</sub> = E(<i>o</i><sub>13k</sub>) <span class="dim">∈ ℝ<sup>256</sup></span></div>
-    <div><i>U</i><sub>k</sub> = (<i>u</i><sub>13k</sub>, …, <i>u</i><sub>13k+12</sub>) <span class="dim">∈ ℝ<sup>13 × 4</sup></span></div>
-    <div>ẑ<sub>k+1</sub> = F((<i>z</i><sub>j</sub>, <i>U</i><sub>j</sub>)<sub>j=k−2…k</sub>)</div>
+    \[ z_k = E(o_{13k}) \in \mathbb{R}^{256} \]
+    \[ U_k = (u_{13k},\ldots,u_{13k+12}) \in \mathbb{R}^{13\times4} \]
+    \[ \hat z_{k+1} = F\bigl((z_j,U_j)_{j=k-2\ldots k}\bigr) \]
   </div>
-  <p>The world model predicts the evolution of the encoded state <i>z</i> under the applied collective thrust and body rates. The planner operates one level above these commands. It predicts a 64-dimensional motion code <i>c</i> that the feedback controller converts into commands using the current state.</p>
+  <p>The world model predicts the evolution of the encoded state \(z\) under the applied collective thrust and body rates. The planner operates one level above these commands. It predicts a 64-dimensional motion code \(c\) that the feedback controller converts into commands using the current state.</p>
 
-  <h3>Adapting the Σ-LeWM objective</h3>
-  <p><a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> trains a forward predictor while regularizing the distribution of encoded states. The <a href="https://github.com/zuxinrui/sigma-lewm">Σ-LeWM formulation</a> also asks which earlier state and which action belong to a transition. For a flight step from z to z′ under commands U, the three terms in the S-information are</p>
-  <div class="equations">Σ(z, U, z′) = I(z′ ; z, U) + I(z ; z′, U) + I(U ; z, z′)</div>
+  <h3>Adapting the \(\Sigma\)-LeWM objective</h3>
+  <p><a href="https://arxiv.org/abs/2603.19312">LeWorldModel</a> trains a forward predictor while regularizing the distribution of encoded states. The <a href="https://github.com/zuxinrui/sigma-lewm">\(\Sigma\)-LeWM formulation</a> also asks which earlier state and which action belong to a transition. For a flight step from \(z\) to \(z'\) under commands \(U\), the three terms in the S-information are</p>
+  <div class="equations">
+    \[ \Sigma(z,U,z') = I(z';z,U) + I(z;z',U) + I(U;z,z') \]
+  </div>
   <p>Each term measures the mutual information between one variable and the other two jointly. Corresponding prediction losses provide practical training objectives. A separate rollout loss accounts for errors that accumulate under recursive prediction.</p>
   <div class="equations">
-    <div>L<sub>Σ</sub> = L<sub>forward</sub> + 0.09 R<sub>SIGReg</sub>(Z) + 0.10 L<sub>backward</sub> + 0.05 L<sub>inverse</sub></div>
-    <div>L<sub>flight</sub> = L<sub>Σ</sub> + α L<sub>rollout</sub></div>
+    \[ L_\Sigma = L_{\mathrm{forward}} + 0.09\,R_{\mathrm{SIGReg}}(Z) + 0.10\,L_{\mathrm{backward}} + 0.05\,L_{\mathrm{inverse}} \]
+    \[ L_{\mathrm{flight}} = L_\Sigma + \alpha L_{\mathrm{rollout}} \]
   </div>
   <p>The forward loss evaluates one-step predictions from observed history. The rollout loss starts from a single observation and feeds predicted states back into the model for a randomly sampled horizon of one to five steps, up to 500 ms.</p>
   <details>
     <summary>Loss definitions and sampling</summary>
-    <p>Let <i>D</i>(a,b) = ‖a − sg(b)‖² / 256, where sg stops gradients through the target. Angle brackets average valid steps. The rollout horizon <i>H</i> is uniform on {1, …, 5}.</p>
+    <p>Let \(D(a,b) = \lVert a-\operatorname{sg}(b)\rVert^2/256\), where \(\operatorname{sg}\) stops gradients through the target. Angle brackets average valid steps. The rollout horizon \(H\) is uniform on \(\{1,\ldots,5\}\).</p>
     <div class="equations">
-      <div>L<sub>forward</sub> = ⟨D(ẑ<sub>k+1</sub>, z<sub>k+1</sub>)⟩</div>
-      <div>L<sub>rollout</sub> = 𝔼<sub>H</sub> ⟨D(ẑ<sub>k+h | k</sub>, z<sub>k+h</sub>)⟩<sub>1 ≤ h ≤ H</sub></div>
+      \[ L_{\mathrm{forward}} = \bigl\langle D(\hat z_{k+1},z_{k+1})\bigr\rangle \]
+      \[ L_{\mathrm{rollout}} = \mathbb{E}_H \bigl\langle D(\hat z_{k+h\mid k},z_{k+h})\bigr\rangle_{1\le h\le H} \]
     </div>
-    <p>During training, α increased from zero to one over 32,768 clips. One-step training dropped 10% of observed history tokens, while rollout training introduced increasing noise into predicted states. SIGReg encourages random one-dimensional projections of the batch to follow a standard normal distribution, penalizing collapse to a constant representation.</p>
-    <p>For a valid transition <i>i</i>, the backward score compares a projection of the successor and command block with a projection of the predecessor. The inverse score compares the two states with the command block. Both use learned projections and cosine similarity divided by 0.1.</p>
+    <p>During training, \(\alpha\) increased from zero to one over 32,768 clips. One-step training dropped 10% of observed history tokens, while rollout training introduced increasing noise into predicted states. SIGReg encourages random one-dimensional projections of the batch to follow a standard normal distribution, penalizing collapse to a constant representation.</p>
+    <p>For a valid transition \(i\), the backward score compares a projection of the successor and command block with a projection of the predecessor. The inverse score compares the two states with the command block. Both use learned projections and cosine similarity divided by 0.1.</p>
     <div class="equations">
-      <div>B<sub>ij</sub> = cos(b(z′<sub>i</sub>, U<sub>i</sub>), g(z<sub>j</sub>)) / 0.1</div>
-      <div>I<sub>ij</sub> = cos(a(z<sub>i</sub>, z′<sub>i</sub>), q(U<sub>j</sub>)) / 0.1</div>
-      <div>L<sub>backward</sub> = ⟨½ [log ∑<sub>j≠i</sub> exp B<sub>ij</sub> + log ∑<sub>j≠i</sub> exp B<sub>ji</sub>] − B<sub>ii</sub>⟩</div>
-      <div>L<sub>inverse</sub> = ⟨log ∑<sub>j∈Aᵢ</sub> exp I<sub>ij</sub> − I<sub>ii</sub>⟩</div>
+      \[ B_{ij} = \frac{\cos\bigl(b(z'_i,U_i),g(z_j)\bigr)}{0.1} \]
+      \[ I_{ij} = \frac{\cos\bigl(a(z_i,z'_i),q(U_j)\bigr)}{0.1} \]
+      \[ L_{\mathrm{backward}} = \Biggl\langle \frac12 \Biggl[\log \sum_{j\ne i}\exp B_{ij} + \log \sum_{j\ne i}\exp B_{ji}\Biggr] - B_{ii}\Biggr\rangle \]
+      \[ L_{\mathrm{inverse}} = \Biggl\langle \log\sum_{j\in A_i}\exp I_{ij} - I_{ii}\Biggr\rangle \]
     </div>
-    <p>The backward denominators exclude the matching pair. The inverse set A<sub>i</sub> includes the match and excludes other command blocks with normalized cosine above 0.98. Invalid steps after an episode ends contribute to neither comparison.</p>
+    <p>The backward denominators exclude the matching pair. The inverse set \(A_i\) includes the match and excludes other command blocks with normalized cosine above 0.98. Invalid steps after an episode ends contribute to neither comparison.</p>
     <p>The 100 million simulated transitions span 20 collection blocks. Each batch of 256 combines two groups of 96 parent clips and 32 branches from distinct starting states. Parent sampling tempers the influence of frequent course families. Branch sampling includes cases where actions change failure or gate count.</p>
   </details>
 
@@ -118,8 +146,8 @@
   <h2>Hierarchical control and test-time search</h2>
   <p>The direct policy tests what the state encoder contributes on its own. For hierarchical control, I paired the frozen 10M encoder with a planner that receives the encoded state and previous command. The planner predicts a motion code, which the feedback controller combines with the current state to generate the next flight command.</p>
   <div class="equations">
-    <div>c<sub>t</sub> = π(z<sub>t</sub>, u<sub>t−1</sub><sup>issued</sup>) <span class="dim">∈ ℝ<sup>64</sup></span></div>
-    <div>u<sub>t</sub><sup>issued</sup> = C(z<sub>t</sub>, c<sub>t</sub>) <span class="dim">at 130 Hz</span></div>
+    \[ c_t = \pi(z_t,u_{t-1}^{\mathrm{issued}}) \in \mathbb{R}^{64} \]
+    \[ u_t^{\mathrm{issued}} = C(z_t,c_t) \quad \text{at }130\,\mathrm{Hz} \]
   </div>
   <p>Training began with motion prediction on 1.75 million expert windows. Behavioral cloning then penalized deviations from the reference trajectory over 52 control steps. In the final stage, proximal policy optimization (PPO) refined the planner for racing while the encoder and feedback controller remained frozen.</p>
   <p>On nominal in-distribution courses, behavioral cloning yielded 221/360 clean laps. Racing RL increased completion to <strong>317/360 (88.1%)</strong>, compared with <strong>256/360 (71.1%)</strong> for the original Starscream checkpoint. This comparison spans two complete systems selected on training courses. The evaluation below extends to <strong>1,440 matched starts</strong> across three geometry bands and two vehicle profiles.</p>
@@ -129,15 +157,15 @@
       <label>Course geometry<select id="band"><option value="">All courses</option><option value="id">In distribution</option><option value="near">Near shift</option><option value="outer">Outer shift</option></select></label>
     </div>
     <div id="race-bars"></div>
-    <figcaption id="changes" aria-live="polite"></figcaption>
+    <figcaption><a class="figure-number" href="#counts">Figure 3.</a> <span id="changes" aria-live="polite"></span></figcaption>
   </figure>
   <p>Across the full benchmark, LeStarscream completed <strong>27.3% more clean laps</strong> than Starscream. The contribution of search is clearer when the baseline is the same LeStarscream policy without search. Model-only search recovered 47 failures and lost 49 clean laps, a net loss of two. Simulator-assisted search recovered 105 failures and lost 11 clean laps, a net gain of 94.</p>
   <details>
     <summary>Course split, perturbations and search budget</summary>
     <p>The benchmark comprised 40 in-distribution courses, 20 with a mild geometric shift, and 20 with a larger shift. For each vehicle profile, every course contributed one mean-action flight and eight sampled flights. Comparisons matched course, trial, and action noise. A clean lap required passing all gates in order and returning through the first gate from the original start within 90 s.</p>
-    <p>The perturbed profile varied mass and thrust mapping by ±5% and motor time constant by ±10%. It added estimator bias, drift, one tick of estimation delay and one tick of actuation delay. Both profiles used the same course geometry.</p>
+    <p>The perturbed profile varied mass and thrust mapping by \(\pm5\%\) and motor time constant by \(\pm10\%\). It added estimator bias, drift, one tick of estimation delay and one tick of actuation delay. Both profiles used the same course geometry.</p>
     <p>Every 100 ms the search could reconsider a risky approach. It kept the policy plan, sampled 15 corrections and used the local latent response to propose 16 more. Each correction acted for 200 ms of a 500 ms forecast. The controller committed to the first 100 ms before replanning. Model-only search interpolated controls between predicted states. The simulator-assisted version screened candidates with nominal physics and used a learned outcome estimate to rank alternatives.</p>
-    <p>Relative to the unmodified policy, simulator assistance added 6.53 percentage points (95% bootstrap interval +3.91 to +9.38). Model-only search changed completion by −0.14 points (−1.67 to +1.46). Bootstrap resampling used 40 course groups, keeping related layouts and both vehicle profiles together. This benchmark had already informed development. The intervals describe course variation for one checkpoint.</p>
+    <p>Relative to the unmodified policy, simulator assistance added 6.53 percentage points (95% bootstrap interval +3.91 to +9.38). Model-only search changed completion by \(-0.14\) points (\(-1.67\) to \(+1.46\)). Bootstrap resampling used 40 course groups, keeping related layouts and both vehicle profiles together. This benchmark had already informed development. The intervals describe course variation for one checkpoint.</p>
   </details>
 </section>
 
@@ -145,19 +173,19 @@
   <p class="kicker">03 · Motion-code geometry</p>
   <h2>Sensitivity to perturbations in motion space</h2>
   <p>Optimizing a 64-dimensional code independently at 130 Hz requires 832 variables for a 100 ms correction. I projected the search onto eight principal directions of recorded motion codes and parameterized the beginning and end of a correction with eight coefficients each. Interpolation between these endpoints preserved closed-loop control throughout the maneuver.</p>
-  <p>For a coefficient vector <i>v</i>, the forecast spans 500 ms, with the correction confined to the first 100 ms. The local Jacobian <i>J</i> describes how the predicted state changes with each coefficient around the unmodified plan.</p>
+  <p>For a coefficient vector \(v\), the forecast spans 500 ms, with the correction confined to the first 100 ms. The local Jacobian \(J\) describes how the predicted state changes with each coefficient around the unmodified plan.</p>
   <div class="equations">
-    <div>J = ∂ẑ<sub>500 ms</sub> / ∂v &nbsp; at v = 0</div>
-    <div>‖Δẑ‖² ≈ Δv<sup>⊤</sup> J<sup>⊤</sup>J Δv</div>
+    \[ J = \frac{\partial\hat z_{500\,\mathrm{ms}}}{\partial v} \quad \text{at }v=0 \]
+    \[ \lVert\Delta\hat z\rVert^2 \approx \Delta v^\top J^\top J\,\Delta v \]
   </div>
-  <p>To compare the learned response with the simulated response, I estimated each column using opposite perturbations of size 0.1 and repeated those perturbations in the simulator. If <i>V</i> contains the model’s leading right singular vectors and <i>P</i> is the measured response, the share captured is ‖PV‖²<sub>F</sub> / ‖P‖²<sub>F</sub>.</p>
+  <p>To compare the learned response with the simulated response, I estimated each column using opposite perturbations of size 0.1 and repeated those perturbations in the simulator. If \(V\) contains the model’s leading right singular vectors and \(P\) is the measured response, the share captured is \(\lVert PV\rVert_F^2 / \lVert P\rVert_F^2\).</p>
   <figure class="experiment" id="response" hidden>
     <div class="controls">
       <label>Leading directions<select id="directions"><option value="1">1 of 16</option><option value="2">2 of 16</option><option value="3" selected>3 of 16</option></select></label>
       <div class="legend"><span>Same start</span><span>Shuffled starts</span></div>
     </div>
     <div id="response-bars" aria-live="polite"></div>
-    <figcaption>Median share of squared response at 500 ms. Shuffling assigns the directions from another starting state. Of 586 test snapshots, 573 had complete perturbations with a consistent terminal gate.</figcaption>
+    <figcaption><a class="figure-number" href="#response">Figure 4.</a> Median share of squared response at 500 ms. Shuffling assigns the directions from another starting state. Of 586 test snapshots, 573 had complete perturbations with a consistent terminal gate.</figcaption>
   </figure>
   <p>Three directions accounted for <strong>84.9%</strong> of the measured response in the state embedding, 80.1% in position, and 80.2% in velocity. These fractions depend on the forecast horizon and motion basis. High sensitivity identifies directions that change the trajectory, but gives no indication of which changes improve gate passage.</p>
 
@@ -180,10 +208,10 @@
       <caption>Within-start correlation between predicted and measured scores</caption>
       <thead><tr><th scope="col">Input to probe</th><th scope="col">500 ms</th><th scope="col">Two gates</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Motion code and current z</th><td>0.493</td><td>0.015</td></tr>
-        <tr><th scope="row">Command sequence and current z</th><td>0.440</td><td>0.020</td></tr>
-        <tr><th scope="row">Predicted endpoint and current z</th><td>0.076</td><td>−0.050</td></tr>
-        <tr><th scope="row">Predicted path and current z</th><td>0.407</td><td>−0.029</td></tr>
+        <tr><th scope="row">Motion code and current \(z\)</th><td>0.493</td><td>0.015</td></tr>
+        <tr><th scope="row">Command sequence and current \(z\)</th><td>0.440</td><td>0.020</td></tr>
+        <tr><th scope="row">Predicted endpoint and current \(z\)</th><td>0.076</td><td>−0.050</td></tr>
+        <tr><th scope="row">Predicted path and current \(z\)</th><td>0.407</td><td>−0.029</td></tr>
         <tr><th scope="row">Combined features</th><td>0.541</td><td>0.023</td></tr>
       </tbody>
     </table>
@@ -195,32 +223,40 @@
   <p class="kicker">04 · Goal-indexed prediction</p>
   <h2>Prediction over a variable two-gate horizon</h2>
   <p>A fixed 500 ms horizon can end before a turn on one layout and after the exit on another. I aligned the prediction target with passage through the second upcoming gate, allowing the duration of the supervised trajectory to vary with the flight.</p>
-  <figure class="horizons">
-    <div><b>Student</b><span>300 ms of proposed commands</span></div>
-    <div class="blocks"><span>0–100 ms</span><span>100–200 ms</span><span>200–300 ms</span></div>
-    <div class="states"><span>Observed z</span><span>Forecast ẑ</span><span>Forecast ẑ</span></div>
-    <div class="goal-vector">Predict a 256-dimensional trajectory code <i>g</i></div>
-    <div class="teacher"><b>Teacher</b><span>Recorded path through two gates, up to 2 s</span></div>
-    <figcaption>The student receives the proposed actions and a forecast of their consequences. The teacher summarizes what actually happened. Only the student is needed to produce a code for a new proposal.</figcaption>
+  <figure class="architecture" id="trajectory-architecture">
+    <div class="diagram-title"><b>A</b> Student · 300 ms of proposed commands</div>
+    <div class="diagram-flow">
+      <div class="diagram-node"><b>0–100 ms</b><span>\((z_0,U_0)\)</span><small>Observed state</small></div>
+      <div class="diagram-node"><b>100–200 ms</b><span>\((\hat z_1,U_1)\)</span><small>Forecast state</small></div>
+      <div class="diagram-node"><b>200–300 ms</b><span>\((\hat z_2,U_2)\)</span><small>Forecast state</small></div>
+      <div class="diagram-node model"><b>Student \(G\)</b><span>\(g \in \mathbb{R}^{256}\)</span><small>Trajectory code</small></div>
+    </div>
+    <div class="diagram-title"><b>B</b> Teacher · Recorded path through two gates, up to 2 s</div>
+    <div class="diagram-flow">
+      <div class="diagram-node"><b>Flight history</b><span>\(h_1,\ldots,h_{\mathrm{last}}\)</span></div>
+      <div class="diagram-node"><b>Path summary</b><span>\(\operatorname{mean}_j h_j,\ h_{\mathrm{last}}\)</span></div>
+      <div class="diagram-node target"><b>Teacher \(T\)</b><span>\(g^* \in \mathbb{R}^{256}\)</span></div>
+      <div class="diagram-node target"><b>Student target</b><span>\(\operatorname{sg}(g^*)\)</span><small>Training only</small></div>
+    </div>
+    <figcaption><a class="figure-number" href="#trajectory-architecture">Figure 5.</a> The student receives the proposed actions and a forecast of their consequences. The teacher summarizes what actually happened. Only the student is needed to produce a code for a new proposal.</figcaption>
   </figure>
   <p>With the state model frozen, a new seven-layer predictor learns to summarize a proposed maneuver. The frozen model forecasts the states at 100 and 200 ms from the current state and its history. The student pairs each state with the next block of 13 commands and uses its final output to represent the proposal.</p>
   <div class="equations">
-    <div>g = G((z<sub>0</sub>, U<sub>0</sub>), (ẑ<sub>1</sub>, U<sub>1</sub>), (ẑ<sub>2</sub>, U<sub>2</sub>))</div>
-    <div>g* = T(mean<sub>j</sub> h<sub>j</sub>, h<sub>last</sub>)</div>
+    \[ g = G\bigl((z_0,U_0),\allowbreak (\hat z_1,U_1),\allowbreak (\hat z_2,U_2)\bigr) \]
+    \[ g^* = T\bigl(\operatorname{mean}_j h_j,h_{\mathrm{last}}\bigr) \]
   </div>
-  <p>The privileged teacher sees the recorded future. Each token <i>h</i> combines an encoded observation, displacement and velocity change from the start, elapsed time and gate count. The record ends at the second crossing, a physical endpoint, a recording boundary or two seconds, whichever comes first.</p>
+  <p>The privileged teacher sees the recorded future. Each token \(h\) combines an encoded observation, displacement and velocity change from the start, elapsed time and gate count. The record ends at the second crossing, a physical endpoint, a recording boundary or two seconds, whichever comes first.</p>
   <h3>A joint-embedding objective grounded in flight outcomes</h3>
   <p>The student learns to match the teacher’s representation. A shared decoder must also recover the same physical quantities and flight events from both codes, grounding their agreement in measurable outcomes.</p>
   <div class="equations">
-    <div>L<sub>goal</sub> = ‖g − sg(g*)‖² / 256 + 0.03 R<sub>SIGReg</sub>(g*)</div>
-    <div class="indent">+ L<sub>ground</sub>(g) + L<sub>ground</sub>(g*)</div>
-    <div>L<sub>ground</sub> = L<sub>motion</sub> + L<sub>events</sub> + L<sub>crossing</sub></div>
+    \[ L_{\mathrm{goal}} = \frac{\lVert g-\operatorname{sg}(g^*)\rVert^2}{256} + 0.03\,R_{\mathrm{SIGReg}}(g^*) + L_{\mathrm{ground}}(g) + L_{\mathrm{ground}}(g^*) \]
+    \[ L_{\mathrm{ground}} = L_{\mathrm{motion}} + L_{\mathrm{events}} + L_{\mathrm{crossing}} \]
   </div>
   <p>The teacher receives gradients from SIGReg and its own decoder loss. The matching term updates the student. This gives the teacher access to evidence unavailable at decision time without feeding that future to the student.</p>
   <dl>
-    <dt>Motion</dt><dd>Smooth L1 error on displacement and change in velocity after 300 ms, measured in the initial gate frame.</dd>
+    <dt>Motion</dt><dd>Smooth \(L_1\) error on displacement and change in velocity after 300 ms, measured in the initial gate frame.</dd>
     <dt>Events</dt><dd>Binary cross-entropy for clearing each of the next two gates and for failure.</dd>
-    <dt>Crossing</dt><dd>Smooth L1 error on passage times, clearance at the first gate and exit speed toward the second.</dd>
+    <dt>Crossing</dt><dd>Smooth \(L_1\) error on passage times, clearance at the first gate and exit speed toward the second.</dd>
   </dl>
   <p>Each group averages its available labels. When a recording ends before an outcome is known, the missing event contributes no loss. Requiring a complete 300 ms action sequence excludes the earliest failures and very short approaches.</p>
   <details>
@@ -234,7 +270,7 @@
 <section class="paper-section" id="geometry">
   <p class="kicker">05 · Representation analysis</p>
   <h2>Linear probes of motion and gate passage</h2>
-  <p>I fitted separate linear probes to the current state <i>z</i>, the concatenated states of the imagined trajectory, and the goal-indexed code <i>g</i>. On the same held-out windows, the goal code supported more accurate prediction of second-gate passage and failure. It also retained information about physical motion beyond the explicitly supervised 300 ms interval.</p>
+  <p>I fitted separate linear probes to the current state \(z\), the concatenated states of the imagined trajectory, and the goal-indexed code \(g\). On the same held-out windows, the goal code supported more accurate prediction of second-gate passage and failure. It also retained information about physical motion beyond the explicitly supervised 300 ms interval.</p>
   <figure class="experiment" id="probe-chart" hidden>
     <div class="controls">
       <label>Representation<select id="embedding">
@@ -245,15 +281,15 @@
       </select></label>
     </div>
     <div id="probe-bars"></div>
-    <figcaption id="rank" aria-live="polite"></figcaption>
+    <figcaption><a class="figure-number" href="#probe-chart">Figure 6.</a> <span id="rank" aria-live="polite"></span></figcaption>
   </figure>
   <table>
     <caption>Held-out prediction skill using all coordinates</caption>
     <thead><tr><th scope="col">Representation</th><th scope="col">Motion<br>300 ms</th><th scope="col">Motion<br>1 s</th><th scope="col">Second<br>gate</th><th scope="col">Failure</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Current state z</th><td>0.737</td><td>0.565</td><td>0.495</td><td>0.457</td></tr>
+      <tr><th scope="row">Current state \(z\)</th><td>0.737</td><td>0.565</td><td>0.495</td><td>0.457</td></tr>
       <tr><th scope="row">Imagined path</th><td>0.629</td><td>0.234</td><td>0.500</td><td>0.460</td></tr>
-      <tr><th scope="row">Goal code g</th><td>0.840</td><td>0.729</td><td>0.738</td><td>0.692</td></tr>
+      <tr><th scope="row">Goal code \(g\)</th><td>0.840</td><td>0.729</td><td>0.738</td><td>0.692</td></tr>
     </tbody>
   </table>
   <p class="figure-note">Skill is one minus the ratio of probe error to constant-prediction error. Motion uses squared error against the training mean. Events use Brier score against training prevalence. There were 3,073 known two-gate outcomes and 1,388 windows observable at one second. A score of zero matches the constant predictor.</p>
@@ -262,14 +298,14 @@
   <h3>Linear separation of successful and failed continuations</h3>
   <p>The normalized difference between the mean training codes for second-gate passage and failure defines a single direction in the latent space. Projecting each held-out code onto this direction gives a scalar estimate of the outcome.</p>
   <div class="equations">
-    <div>w = (μ<sub>pass</sub> − μ<sub>fail</sub>) / ‖μ<sub>pass</sub> − μ<sub>fail</sub>‖</div>
-    <div>s(g) = w<sup>⊤</sup>g</div>
+    \[ w = \frac{\mu_{\mathrm{pass}}-\mu_{\mathrm{fail}}}{\lVert\mu_{\mathrm{pass}}-\mu_{\mathrm{fail}}\rVert} \]
+    \[ s(g) = w^\top g \]
   </div>
   <p>This single direction accounted for <strong>2.54% of the variance</strong> in the 256-dimensional goal code. Yet it ranked a successful continuation above a failed one with <strong>0.963 AUROC</strong>, compared with 0.860 for the same test on the current state. The comparison used 2,098 positive and 889 negative outcomes. The remaining 86 had zero net event score and were excluded from AUROC.</p>
   <figure class="experiment" id="quintiles" hidden>
     <h3>Mean outcome by projection score</h3>
     <div id="outcome-bars"></div>
-    <figcaption>Five nearly equal groups ordered by projection score, from lowest to highest. Second passage contributes +1, failure −1, and neither event contributes zero. All 3,073 known outcomes enter this comparison.</figcaption>
+    <figcaption><a class="figure-number" href="#quintiles">Figure 7.</a> Five nearly equal groups ordered by projection score, from lowest to highest. Second passage contributes \(+1\), failure \(-1\), and neither event contributes zero. All 3,073 known outcomes enter this comparison.</figcaption>
   </figure>
   <p>The preceding analysis pools flights from different starting states. A planner must rank candidate actions from a common state, where initial position and velocity provide no information about which candidate to select.</p>
 

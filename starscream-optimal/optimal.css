@@ -4,15 +4,6 @@
 .paper-section .figure-note { max-width: none; }
 #compare { border-color: var(--rule); }
 .article-head h1 { font-size: clamp(1.95rem, 8.6vw, 4.1rem); }
-.eq {
-  margin: 1rem 0;
-  padding: .6rem 1rem;
-  border-left: 3px solid #759aba;
-  background: #f5f8fb;
-  font: 1.14rem/1.65 var(--serif);
-  color: var(--ink);
-}
-.eq sub, .eq sup { font-size: .72em; }
 details { margin-top: 1.2rem; border-block: 1px solid var(--rule); }
 details[open] { padding-bottom: 1.1rem; }
 summary { cursor: pointer; color: var(--link-ink); padding: .8rem 0; font-weight: 550; }
@@ -65,5 +56,4 @@ th:first-child, caption { text-align: left; }
   #compare .transport { padding: .6rem .35rem; gap: .3rem; }
   #compare .transport button { padding-inline: .32rem; min-width: auto; }
   #compare .transport select { padding-left: .38rem; padding-right: 1.3rem; background-position: right .22rem center; }
-  .eq { font-size: 1.04rem; padding-inline: .65rem; }
 }

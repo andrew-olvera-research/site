@@ -72,6 +72,8 @@ import hashlib
 assert hashlib.sha256((pub/'starscream.pdf').read_bytes()).hexdigest() == '765e7046bd71cae9a1987124a18404af5cf8bebfa950e4d04b0cd4a8f44b4c41'
 assert (pub/'starscream_paper.pdf').read_bytes().startswith(b'%PDF-')
 current = pages['starscream/index.html']
+assert current.links.count('assets/publication/starscream_paper.pdf') == 2
+assert 'assets/publication/starscream.pdf' not in current.links
 assert {'course', 'play', 'timeline', 'left-flight', 'right-flight'} <= set(current.ids)
 assert not any(urlsplit(link).path.endswith(('.json', '.csv', '.npz')) for link in current.links)
 courses = {p.name for p in pub.iterdir() if p.is_dir()}

@@ -16,8 +16,8 @@
   <div><p class="kicker">Research manuscript</p>
   <h1>Starscream<span class="subtitle">Separating Motion Planning and Execution in Quadrotor Racing</span></h1>
   <p class="byline">Andrew Olvera <span>·</span> Independent Researcher</p>
-  <div class="paper-links"><a href="assets/publication/starscream.pdf">Read the paper (PDF)</a><a href="#compare">Flight comparisons</a></div></div>
-<figure class="hero-film"><div class="film-frame"><video controls playsinline muted preload="metadata" poster="assets/publication/outer-014-poster.webp" aria-label="Simulated flight of the pretrained Transformer on the outer hairpin course"><source src="assets/publication/outer-014.mp4" type="video/mp4"></video><button id="play-film" type="button" hidden>Play flight</button></div><figcaption><b>Simulated flight · Outer hairpin</b><span>Pretrained Transformer · 6.93 s</span></figcaption></figure>
+  <div class="paper-links"><a href="assets/publication/starscream_paper.pdf">Read the paper (PDF)</a><a href="#compare">Flight comparisons</a></div></div>
+<figure id="flight-film" class="hero-film"><div class="film-frame"><video controls playsinline muted preload="metadata" poster="assets/publication/outer-014-poster.webp" aria-label="Simulated flight of the pretrained Transformer on the outer hairpin course"><source src="assets/publication/outer-014.mp4" type="video/mp4"></video><button id="play-film" type="button" hidden>Play flight</button></div><figcaption><b><a class="figure-number" href="#flight-film">Figure 1.</a> Simulated flight · Outer hairpin</b><span>Pretrained Transformer · 6.93 s</span></figcaption></figure>
 </header>
 <nav class="paper-outline" aria-label="On this page">
   <a href="#method">Method</a><a href="#results">Results</a><a href="#compare">Compare flights</a>
@@ -34,9 +34,11 @@
       <p>Joint training of the encoder and tracker minimizes trajectory error by backpropagating through differentiable simulation. To test whether the tracker relied on the code, I repeated 90 reserved segments from identical initial states. Shuffling the codes increased mean normalized tracking loss from 0.075 to 7.96. Both networks then underwent further training on complete reference laps using reference-conditioned RL.</p>
       <p>With the encoder and tracker frozen, the expert code became a prediction target for the Transformer planner. Its inputs at each step were the vehicle state, the previous command, and the relative geometry of the next two gates. Closed-loop alignment penalized physical tracking error under the planner’s predicted codes. Racing RL subsequently allowed the planner to depart from the expert trajectory and select its own racing line through the same tracker.</p>
     </div>
-    <figure class="paper-figure">
-      <img src="assets/paper-figures/figure-1.webp?v=2372a07926" width="1008" height="988" loading="lazy" alt="Control loop from gate observations through the planner, motion code, and tracker to thrust and body rates, with the training variants below.">
-      <figcaption>The planner can revise its motion request 130 times a second. The tracker turns each request into a flight command using feedback from the aircraft.</figcaption>
+    <figure id="feedback-architecture" class="paper-figure">
+      <a class="figure-zoom" href="assets/paper-figures/figure-1.svg">
+        <img src="assets/paper-figures/figure-1.svg" width="1008" height="988" loading="lazy" alt="Control loop from gate observations through the planner, motion code, and tracker to thrust and body rates, with the training variants below.">
+      </a>
+      <figcaption><a class="figure-number" href="#feedback-architecture">Figure 2.</a> The planner can revise its motion request 130 times a second. The tracker turns each request into a flight command using feedback from the aircraft.</figcaption>
     </figure>
   </div>
 </section>
@@ -48,9 +50,11 @@
       <p>Under nominal dynamics, mean clean completion across three training seeds increased by <strong>25.5 percentage points</strong>. On attempts both planners completed cleanly, the pretrained planner reduced mean lap time by 0.90–1.25 s across seeds. Linear probes also recovered the expert’s upcoming change in velocity more accurately from pretrained planner features after racing RL.</p>
       <p>The average gain varied with course geometry. Within 20 matched course families, I varied gate spacing, opening size, and elevation. The completion advantage declined from 33.1 percentage points on the base layouts to 10.0 points under the largest geometric shift. On those layouts, the pretrained planner completed only 28.5% of attempts.</p>
     </div>
-    <figure class="paper-figure">
-      <img src="assets/paper-figures/figure-6.webp?v=b4ccbe81d7" width="1008" height="1572" loading="lazy" alt="Clean completion for paired training seeds on 80 courses, followed by completion rates on base, mildly altered, and more strongly altered layouts.">
-      <figcaption>Each pair in the first panel shares a training seed. The remaining panels follow the same 20 course families, so the narrowing gap can be traced as their geometry changes.</figcaption>
+    <figure id="prediction-results" class="paper-figure">
+      <a class="figure-zoom" href="assets/paper-figures/figure-6.svg">
+        <img src="assets/paper-figures/figure-6.svg" width="1008" height="1572" loading="lazy" alt="Clean completion for paired training seeds on 80 courses, followed by completion rates on base, mildly altered, and more strongly altered layouts.">
+      </a>
+      <figcaption><a class="figure-number" href="#prediction-results">Figure 3.</a> Each pair in the first panel shares a training seed. The remaining panels follow the same 20 course families, so the narrowing gap can be traced as their geometry changes.</figcaption>
     </figure>
   </div>
 <section id="compare" aria-labelledby="compare-title">
@@ -58,6 +62,7 @@
 <p class="figure-note">Under modeled plant and state estimation perturbations, the full randomized training pipeline achieved <strong>55.9% clean completion</strong> compared with <strong>31.9%</strong> for a Transformer trained by direct RL from scratch at the same RL budget. This comparison changes both the training procedure and the controller. The scratch policies in the viewer learn thrust and body rates directly, whereas the planner ablation above holds the tracker fixed.</p>
 <div class="compare-head"><div><p>The synchronized replays illustrate differences in approach and exit trajectories on six courses selected for a clean finish by the pretrained Transformer. This selection favors the pretrained policy, so the aggregate evaluation above provides the estimate of completion rates.</p></div><label class="course-label" for="course">Course
 <select id="course"><optgroup label="Within the reference envelope"><option value="id-019">Hairpin · ID-019</option><option value="id-036">Figure eight · ID-036</option></optgroup><optgroup label="Mild geometry shift"><option value="near-016">Flow · NEAR-016</option><option value="near-018">Chicane · NEAR-018</option></optgroup><optgroup label="Larger geometry shift"><option value="outer-002">Slalom · OUTER-002</option><option value="outer-014" selected>Hairpin · OUTER-014</option></optgroup></select></label></div>
+<figure id="flight-replays">
 <div class="comparison">
 <div class="panels">
 <div class="panel"><label for="left-policy">Left checkpoint</label><select id="left-policy"><option value="full-transformer">Pretrained Transformer</option><option value="full-mlp">Pretrained MLP</option><option value="scratch-transformer">Scratch Transformer</option><option value="scratch-mlp">Scratch MLP</option></select><div class="flight" id="left-flight"></div><p class="metrics" id="left-readout"></p></div>
@@ -66,11 +71,38 @@
 <div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
 </div><p id="load-status" role="status"></p>
 <noscript><p>Enable JavaScript for paired playback. The recorded flight and manuscript are available above.</p></noscript>
+<figcaption><a class="figure-number" href="#flight-replays">Figure 4.</a> Paired flights from the same course and start.</figcaption>
+</figure>
 </section>
 </section>
 <section class="paper-section" id="discussion"><h2>Separating planning and tracking failures</h2>
   <div id="conclusion"><p>A missed gate alone cannot establish whether the planner selected an infeasible maneuver or the tracker failed to execute a feasible one. To distinguish these cases, I would restart the simulation from the same state before a miss and replace the predicted code with one derived from a feasible expert recovery. Successful recovery would establish that the frozen tracker could execute at least one alternative from that state. Failure would leave open whether the reference, its encoding, or the tracker limited recovery.</p>
-  <p><a href="assets/publication/starscream.pdf">Read the full paper and evaluation appendices</a></p></div>
+  <p><a href="assets/publication/starscream_paper.pdf">Read the full paper and evaluation appendices</a></p></div>
 </section>
 </main><footer class="foot"><div class="wrap"><a href="../#publications">All manuscripts</a><a href="#top">Back to top</a></div></footer>
+<dialog class="figure-viewer" aria-label="Enlarged paper figure">
+  <form method="dialog"><button aria-label="Close enlarged figure">×</button></form>
+  <div tabindex="0"></div>
+</dialog>
+<script>
+  const viewer = document.querySelector('.figure-viewer');
+  if (viewer.showModal) {
+    for (const link of document.querySelectorAll('.figure-zoom')) {
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const image = link.querySelector('img').cloneNode();
+        image.loading = 'eager';
+        const pane = viewer.querySelector('div');
+        pane.replaceChildren(image);
+        viewer.showModal();
+        pane.scrollTo(0, 0);
+      });
+    }
+    viewer.addEventListener('click', event => {
+      if (event.target === viewer) viewer.close();
+    });
+  }
+</script>
 <script src="scene3d.js"></script><script src="comparison.js?v=4" defer></script></body></html>

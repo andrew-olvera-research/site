@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="../assets/navigation.css">
   <link rel="stylesheet" href="city.css">
+<link rel="stylesheet" href="../assets/math.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
 </head>
 <body>
 <a class="skip" href="#top">Skip to content</a>
@@ -25,8 +28,8 @@
 
   <section class="paper-section" id="replay">
     <h2>Urban search under delayed communication</h2>
-    <p>Ten simulated quadrotors searched a 1 km² urban environment containing 16 synthetic survivor locations. Each cell in the map has two timestamps, one for the fleet’s first observation and one for its arrival at the ground station. Their difference measures how far the shared map lags behind local coverage.</p>
-    <figure>
+    <p>Ten simulated quadrotors searched a \(1\,\mathrm{km}^2\) urban environment containing 16 synthetic survivor locations. Each cell in the map has two timestamps, one for the fleet’s first observation and one for its arrival at the ground station. Their difference measures how far the shared map lags behind local coverage.</p>
+    <figure id="urban-replay">
       <div class="viewer">
         <div class="city-bar settings" id="city-settings" hidden>
           <label>Planner <select id="planner"><option value="nbvp">Next-best-view</option><option value="mmpf">Potential field</option></select></label>
@@ -61,7 +64,7 @@
           <div class="city-bar moments" role="group" aria-label="Jump to a mission event"></div>
         </div>
       </div>
-      <figcaption id="city-status">Each grid square spans 100 m. Teal marks ground and rooftops visible to the fleet over time. The orange ring marks the latest report, with coordinates measured from the southwest corner. The simulation uses a 70° camera model, building occlusion and 16 synthetic survivor locations. Recognizing people in camera images remains a separate challenge.</figcaption>
+      <figcaption id="city-status"><a class="figure-number" href="#urban-replay">Figure 1.</a> Each grid square spans 100 m. Teal marks ground and rooftops visible to the fleet over time. The orange ring marks the latest report, with coordinates measured from the southwest corner. The simulation uses a \(70^\circ\) camera model, building occlusion and 16 synthetic survivor locations. Recognizing people in camera images remains a separate challenge.</figcaption>
     </figure>
   </section>
 
@@ -93,10 +96,10 @@
       <summary>Flight simulation and localization</summary>
       <p>Both fleet runs used Flightmare dynamics and compiled PX4 controllers at 250 Hz. Guidance used simulated attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias. Minimum sampled separation was 9.00 m in each run, with zero recorded building contacts.</p>
       <p>A separate single-aircraft mission ran OpenVINS on a downward-facing camera at 25 Hz and an IMU at 250 Hz. PX4’s EKF2 provided GNSS-aided odometry for guidance. The run logged 7,566 airborne external-vision samples, with a maximum gap of 0.09 s.</p>
-      <p>The scout covered 400 of 400 cells across four sectors, reported both synthetic survivor locations and landed. Its 319.3 simulated seconds took 136.4 seconds in the mission loop (2.34× real time) and 182.0 seconds from launch to exit.</p>
-      <figure>
+      <p>The scout covered 400 of 400 cells across four sectors, reported both synthetic survivor locations and landed. Its 319.3 simulated seconds took 136.4 seconds in the mission loop (\(2.34\times\) real time) and 182.0 seconds from launch to exit.</p>
+      <figure id="survey-match">
         <img class="city-photo" src="city/survey-match.png" loading="lazy" alt="Feature matches between a simulated onboard camera image and an independently rendered overhead survey of the city.">
-        <figcaption>Offline localization against a separate overhead survey. SIFT matches associate image features with surveyed 3D points. The gravity direction from EKF2 constrains the camera pose estimate.</figcaption>
+        <figcaption><a class="figure-number" href="#survey-match">Figure 2.</a> Offline localization against a separate overhead survey. SIFT matches associate image features with surveyed 3D points. The gravity direction from EKF2 constrains the camera pose estimate.</figcaption>
       </figure>
       <p>Sampling one image every five seconds above 250 m produced 39 images. All 39 registered to the survey. Compared with the simulated camera center at exposure, the 95th-percentile position error was 1.21 m and the maximum was 1.86 m. These estimates were evaluated after flight.</p>
     </details>

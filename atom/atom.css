@@ -19,8 +19,6 @@ figcaption p { margin: .3rem 0; }
 .paper-section h3 { margin-top: 1.75rem; }
 .paper-section .table-top h3 { margin: 0; }
 .paper-section .kicker { margin-bottom: .6rem; }
-.eq { font: 1.16rem/1.8 var(--serif); color: var(--ink); background: #f4f7fa; border-left: 3px solid #7496b5; margin: 1.15rem 0; padding: .75rem 1.2rem; }
-.eq sub, .eq sup { font-size: .72em; }
 details { margin-top: 1rem; border-block: 1px solid var(--rule); }
 details[open] { padding-bottom: 1rem; }
 summary { cursor: pointer; padding: .8rem 0; font-weight: 550; color: var(--link-ink); }
@@ -35,7 +33,7 @@ caption, th:first-child, #experiment :is(td, th) { text-align: left; }
 .counts { margin-top: .9rem; }
 .counts caption { font-weight: 400; color: var(--muted); font-size: .85rem; }
 .counts :is(th,td):nth-child(4) { font-weight: 600; color: var(--blue); background: #eef5fc; }
-.chart, .architecture { margin: 1.5rem 0; padding: 1.3rem; border: 1px solid var(--rule); border-radius: 4px; }
+.chart { margin: 1.5rem 0; padding: 1.3rem; border: 1px solid var(--rule); border-radius: 4px; }
 .chart h3 { font-size: 1.3rem; margin: 0 0 1rem; }
 .bar { display: grid; grid-template-columns: 9.5rem 1fr 4.5rem 6rem; align-items: center; gap: .6rem; margin: .65rem 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
 .bar b, .bar small { text-align: right; }
@@ -44,23 +42,12 @@ caption, th:first-child, #experiment :is(td, th) { text-align: left; }
 .track { background: #ebf0f4; height: .95rem; }
 .track i { display: block; height: 100%; background: #205883; }
 .interventions .bar:last-of-type i { background: #ad5228; }
-.pathway { display: grid; grid-template-columns: .95fr 1.25fr 1.25fr; gap: 2rem; }
-.pathway + .pathway { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--rule); }
-.pathway div { position: relative; font-size: .88rem; line-height: 1.5; }
-.pathway div:not(:last-child)::after { content: '→'; color: var(--muted); position: absolute; right: -1.55rem; top: -.3rem; font-size: 1.3rem; }
-.pathway b { display: block; color: var(--blue); margin-bottom: .22rem; }
-.live b { color: #934622; }
 @media (max-width: 650px) {
-  .chart, .architecture { padding: .9rem; }
+  .chart { padding: .9rem; }
   .bar { grid-template-columns: 1fr auto auto; gap: .2rem .5rem; font-size: .84rem; }
   .track { grid-area: 2 / 1 / 3 / 4; height: .7rem; }
   .bar small { font-size: .76rem; }
-  .pathway { display: block; }
-  .pathway div { margin-bottom: .4rem; }
-  .pathway div:not(:last-child)::after { content: none; }
-  .pathway b { display: inline; margin-right: .4rem; }
   table { font-size: clamp(.7rem, 3vw, .87rem); }
   th, td { padding: .45rem .2rem; }
   #commands { font-size: .82rem; }
-  .eq { font-size: 1rem; padding: .6rem .75rem; }
 }

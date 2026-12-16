@@ -60,24 +60,46 @@ button,select{cursor:pointer}button:disabled{opacity:.55}
 .text-pair { margin-top: 1.8rem; }
 .text-pair h3, .figure-story > :first-child > :first-child { margin-top: 0; }
 .text-pair > div + div, .figure-story > .paper-figure { margin-top: 1.75rem; }
-.figure-story > .paper-figure { max-width: 29rem; }
-.figure-story > .paper-figure img { margin-inline: 0; }
 .main-result { border-block: 1px solid var(--rule); padding: 2.4rem 0; margin: 2.5rem 0; }
-.paper-figure { margin: 0; }
-.paper-figure img { display: block; width: 100%; max-width: 410px; height: auto; margin-inline: auto; }
-.paper-figure figcaption { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: .65rem; max-width: 62ch; }
+.paper-figure { max-width: 38rem; margin-inline: auto; }
+.figure-zoom { display: block; cursor: zoom-in; position: relative; }
+.figure-zoom img { display: block; width: 100%; height: auto; }
+.paper-figure figcaption { border-top: 1px solid var(--rule); margin-top: 1rem; padding: .65rem 2.5rem 0 0; }
+.figure-zoom::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 1.35rem);
+  right: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--link-wash) center no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='%231859a7' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6M7 10h6m-3-3v6'/%3E%3C/svg%3E");
+}
+.figure-zoom:is(:hover, :focus-visible)::after { box-shadow: 0 0 0 1px var(--link-ink); }
+.figure-viewer {
+  width: min(63rem, 96vw);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+}
+.figure-viewer::backdrop { background: rgb(15 30 45 / 70%); }
+.figure-viewer form { text-align: right; padding: .25rem; }
+.figure-viewer button { font-size: 1.5rem; padding: 0; width: 2.5rem; height: 2.5rem; }
+.figure-viewer > div { overflow: auto; max-height: calc(92dvh - 3rem); overscroll-behavior: contain; }
+.figure-viewer img { display: block; width: 100%; min-width: 36rem; height: auto; }
+body:has(.figure-viewer[open]) { overflow: hidden; }
 .paper-figure b { color: var(--ink); }
+#flight-replays figcaption { margin-top: .75rem; }
 .paper #compare { border-top: 1px solid var(--rule); margin-top: 2.5rem; padding: 2rem 0 0; }
 .paper #compare-title { margin: 0; font-size: 1.7rem; }
 .paper #compare .figure-note { margin-top: .75rem; }
 @media (max-width: 740px) {
   .paper-hero { padding: 2.1rem 0 1.4rem; }
   .paper-outline { gap: .1rem .95rem; }
-  .paper-figure img { max-width: 350px; }
 }
 @media (max-width: 620px) {
   .figure-pair { grid-template-columns: 1fr; }
-  .paper-figure figcaption { margin-top: .6rem; }
 }
 .film-frame { position: relative; }
 #play-film {

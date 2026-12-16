@@ -70,3 +70,9 @@ main .wrap, footer .wrap { width: var(--page-width); }
 main .masthead, main .block h2 { text-align: left; }
 main .masthead h1.title, main .masthead .lead, main .block .prose { margin-inline-start: 0; }
 main .masthead .buttons { justify-content: flex-start; }
+figure[id] { scroll-margin-top: 1rem; }
+figcaption .figure-number {
+  font-weight: 650;
+  white-space: nowrap;
+  margin-inline-end: .15em;
+}

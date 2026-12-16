@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="../assets/portfolio.css">
   <link rel="stylesheet" href="report.css">
 <link rel="stylesheet" href="../assets/navigation.css">
+<link rel="stylesheet" href="../assets/math.css">
+<script defer src="../assets/katex/katex.min.js"></script>
+<script defer src="../assets/katex/auto-render.min.js" onload="renderMathInElement(document.body)"></script>
 </head>
 <body>
 <a class="skip" href="#top">Skip to content</a>
@@ -29,7 +32,7 @@
     <h2>Batched simulation and training throughput</h2>
     <div>
       <p>MicroRTS is a real-time strategy environment in which players gather resources, produce units, and issue commands on a grid. To collect experience efficiently, I batched games in a single Java process and advanced the batch with one call from Python. At 24 games, this implementation achieved approximately ten times the throughput of four processes splitting the same workload. The latter incurred observation-copying and synchronization costs at every step.</p>
-      <figure class="benchmark">
+      <figure id="throughput-chart" class="benchmark">
         <h3>Simulator throughput</h3>
         <table class="sweep">
           <thead><tr><th scope="col">Parallel games</th><th scope="col">Game steps per second</th></tr></thead>
@@ -40,7 +43,7 @@
             <tr><th scope="row">256</th><td><span class="bar" style="--fraction:.89"></span>17,800</td></tr>
           </tbody>
         </table>
-        <figcaption>Approximate aggregate rates on 16 × 16 maps. A random policy played the built-in biased random opponent in a single Java process.</figcaption>
+        <figcaption><a class="figure-number" href="#throughput-chart">Figure 1.</a> Approximate aggregate rates on \(16 \times 16\) maps. A random policy played the built-in biased random opponent in a single Java process.</figcaption>
       </figure>
       <p>With a convolutional policy and proximal policy optimization (PPO), training on 256 parallel games reached 9,316 steps per second on an RTX 5070 Ti. Overlapping learner updates with collection of the next 128-step rollout using a frozen policy increased throughput to <strong>10,136 steps per second</strong>.</p>
     </div>
@@ -50,7 +53,7 @@
     <h2>Representing partial observations and commands</h2>
     <div>
       <p>An unobserved cell and a visible empty cell carry different information about the opponent. The observation tokenizer therefore encodes a visibility mask alongside the player’s view, preserving each patch’s position and visible fraction. The decoder reconstructs visibility separately from unit ownership, type, and other attributes of observed cells.</p>
-      <figure class="position">
+      <figure id="board-position" class="position">
         <div class="boards">
           <div><h3>Player’s view</h3><img src="player-view.png" width="768" height="768" alt="Fog covers much of the board. One opposing unit is visible to the player."></div>
           <div><h3>Full engine state</h3><img src="engine-view.png" width="768" height="768" alt="The same position with fog lifted shows six additional opposing units."></div>
@@ -58,15 +61,15 @@
         <ul class="legend" aria-label="Board legend">
           <li><i class="own"></i>Own unit</li><li><i class="opponent"></i>Opponent</li><li><i class="resource"></i>Resource</li><li><i class="fog"></i>Unseen</li>
         </ul>
-        <figcaption>One position from a held-out game. The player sees 102 of 256 squares and one of the opponent’s seven units. The policy receives the player’s view.</figcaption>
+        <figcaption><a class="figure-number" href="#board-position">Figure 2.</a> One position from a held-out game. The player sees 102 of 256 squares and one of the opponent’s seven units. The policy receives the player’s view.</figcaption>
       </figure>
       <p>During training, the encoder predicted the representations of masked patches from context. A privileged teacher with access to the full board provided an additional target for visible features. The action tokenizer represented issued commands as a sequence of events and learned both to reconstruct each command’s fields and to predict its effect on the encoded observation.</p>
       <table class="results">
         <caption>What the tokenizers recovered on held-out games</caption>
         <thead><tr><th scope="col">Reconstruction target</th><th scope="col">Accuracy</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Categories on visible squares</th><td>≥99.9988%</td></tr>
-          <tr><th scope="row">Visibility mask</th><td>≥99.9996%</td></tr>
+          <tr><th scope="row">Categories on visible squares</th><td>\(\ge 99.9988\%\)</td></tr>
+          <tr><th scope="row">Visibility mask</th><td>\(\ge 99.9996\%\)</td></tr>
           <tr><th scope="row">Issued action fields</th><td>100%</td></tr>
         </tbody>
       </table>
