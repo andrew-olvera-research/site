@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Andrew Olvera · Machine learning research</title>
-<meta name="description" content="Andrew Olvera’s research on hierarchical planning, learned control, predictive representations and decentralized coordination. Papers, research reports and interactive simulation results.">
+<meta name="description" content="Andrew Olvera’s research on hierarchical robot learning for long-horizon autonomy, latent world models, feedback control, language-conditioned skill composition and decentralized multi-agent coordination.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="assets/portfolio.css">
 <link rel="stylesheet" href="assets/navigation.css">
 </head><body><a class="skip" href="#top">Skip to content</a>
@@ -12,29 +12,29 @@
 </div></header>
 <main class="wrap" id="top">
 <section class="intro"><p class="kicker">Machine learning research</p><h1>Andrew Olvera</h1>
-<p class="lead">I study how robots use language and learned world models to decide what to do next. I test these ideas in robotic manipulation and quadrotor racing, and study how teams of drones coordinate with limited communication.</p>
-<p class="bio">B.S. in Computer Science, York College of Pennsylvania.<br>Applying to PhD programs for Fall 2027.</p>
+<p class="lead">Hierarchical robot learning for long-horizon autonomy. Latent world models for deliberative planning, learned motion representations for feedback control, and language-conditioned skill composition. Decentralized multi-agent coordination under incomplete information and limited communication.</p>
+<p class="bio">B.S. Computer Science, York College of Pennsylvania.<br>Applying for PhD opportunities in Fall 2027.</p>
 <div class="links"><a href="https://github.com/AndrewOlvera-byte">GitHub</a><a href="https://www.linkedin.com/in/andrew-olvera-589130331">LinkedIn</a><a href="Andrew_Olvera_CV.pdf">CV</a></div></section>
 <section class="catalog" id="publications">
   <h2 id="publications-title">Manuscripts</h2>
   <table aria-labelledby="publications-title"><tbody>
-    <tr><th scope="row"><a href="starscream/">Starscream</a><small>Completed manuscript</small></th><td>Starscream separates motion planning from flight control in quadrotor racing. Experiments evaluate how pretraining on expert maneuvers affects generalization to unfamiliar courses.</td></tr>
+    <tr><th scope="row"><a href="starscream/">Starscream</a><small>Completed manuscript</small></th><td>Starscream separates motion planning from feedback control in quadrotor racing. A planner learns from expert flights to select short maneuvers based on vehicle state and upcoming gates. A feedback controller translates each maneuver into thrust and body rates. Experiments on 80 unseen courses evaluate how planner pretraining affects lap completion and flight time as course geometry changes.</td></tr>
   </tbody></table>
 </section>
 <section class="catalog" id="ongoing">
   <h2 id="ongoing-title">Ongoing work</h2>
   <table aria-labelledby="ongoing-title"><tbody>
-    <tr><th scope="row"><a href="atom/">Atom</a></th><td>Atom combines language understanding, predictive modeling and feedback control for robotic manipulation. Experiments in ManiSkill test whether a robot can follow instructions that pair familiar objects with new destinations.</td></tr>
-    <tr><th scope="row"><a href="decentralized-teaming/">Decentralized Multi-Agent Teaming</a></th><td>This project studies collective perception in drone teams with limited communication. Simulated search and rescue missions examine how local planning and information sharing shape search coverage and reporting delays.</td></tr>
-    <tr><th scope="row"><a href="starscream-optimal/">Starscream-Optimal</a></th><td>Starscream-Optimal uses minimum-time trajectories to pretrain a quadrotor racing policy. Paired simulations assess how pretraining affects lap times under nominal and perturbed flight conditions.</td></tr>
+    <tr><th scope="row"><a href="atom/">Atom</a></th><td>Atom extends the planning and control architecture of LeStarscream to language-conditioned robotic manipulation. A vision-language adapter encodes the requested task, and a planner combines that representation with the state estimated by the AtoWM world model. Experiments across 12 ManiSkill task families examine how instructions guide object selection and placement. A separate sorting study tests generalization to new combinations of familiar objects and destinations.</td></tr>
+    <tr><th scope="row"><a href="decentralized-teaming/">Decentralized Multi-Agent Teaming</a></th><td>This work examines how bandwidth constraints affect collective perception and the distance a team must travel to complete a search. In a simulated arena, four quadrotors exchange evidence while independently estimating the majority color of a tiled floor. An urban search and rescue simulation extends this work to ten aircraft that plan their own viewpoints and relay coverage and survivor reports to a ground station.</td></tr>
+    <tr><th scope="row"><a href="starscream-optimal/">Starscream-Optimal</a></th><td>Starscream-Optimal uses trajectories from a minimum-time solver to teach a quadrotor how to approach and exit successive turns. Paired flights on the Split-S course compare lap times and racing lines with a policy trained from scratch, both under nominal conditions and with variable thrust and drag under a fixed actuation delay.</td></tr>
   </tbody></table>
 </section>
 <section class="catalog" id="reports">
   <h2 id="reports-title">Reports</h2>
   <table aria-labelledby="reports-title"><tbody>
-    <tr><th scope="row"><a href="lestarscream/">LeStarscream</a></th><td>LeStarscream uses a learned world model to evaluate candidate maneuvers in quadrotor racing. The study examines how initial plan quality and the representation of future motion affect planning decisions.</td></tr>
-    <tr><th scope="row"><a href="world-modeling/">World modeling in MicroRTS</a></th><td>This study examines policy learning under partial observability in MicroRTS. An action-conditioned world model predicts future observations, allowing the policy to train on simulated outcomes of its decisions.</td></tr>
-    <tr><th scope="row"><a href="token-level-rewards/">Reward Design in Small-Model RLVR</a></th><td>This study examines reinforcement learning with verifiable rewards for mathematical reasoning. Experiments on GSM8K compare how reward design, optimization objectives and group size affect training dynamics and answer accuracy.</td></tr>
+    <tr><th scope="row"><a href="lestarscream/">LeStarscream</a></th><td>LeStarscream adapts a latent world model to quadrotor racing so that a planner can evaluate candidate maneuvers before executing them. The analysis compares motion codes, latent states and goal-indexed representations to identify which features predict successful gate passage. Paired flight trials examine when searching over alternative maneuvers improves an existing plan.</td></tr>
+    <tr><th scope="row"><a href="world-modeling/">World modeling in MicroRTS</a></th><td>In MicroRTS, each player observes only part of the game board. The world model learns from the full simulator state during training, while the policy acts on local observations. Short imagined rollouts allow the policy to evaluate commands under uncertainty about the opponent’s movements and production decisions.</td></tr>
+    <tr><th scope="row"><a href="token-level-rewards/">Reward Design in Small-Model RLVR</a></th><td>Experiments with Qwen3 0.6B on GSM8K examine how reward design and the number of responses sampled per problem influence reinforcement learning for mathematical reasoning. The analysis compares rewards based on answer correctness, solution structure and relative ranking, tracking changes in policy entropy and reward variation alongside accuracy.</td></tr>
   </tbody></table>
 </section>
 </main><footer class="foot"><div class="wrap"><span>Andrew Olvera</span><a href="#top">Back to top</a></div></footer></body></html>
