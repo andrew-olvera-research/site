@@ -13,7 +13,7 @@
 </div></header>
 <main class="wrap paper" id="top">
 <header class="paper-hero">
-  <div><p class="kicker">Research publication</p>
+  <div><p class="kicker">Research manuscript</p>
   <h1>Starscream<span class="subtitle">Separating Motion Planning and Execution in Quadrotor Racing</span></h1>
   <p class="byline">Andrew Olvera <span>·</span> Independent Researcher</p>
   <div class="paper-links"><a href="assets/publication/starscream.pdf">Read the paper (PDF)</a><a href="#compare">Flight comparisons</a></div></div>
@@ -53,7 +53,10 @@
       <figcaption>Each pair in the first panel shares a training seed. The remaining panels follow the same 20 course families, so the narrowing gap can be traced as their geometry changes.</figcaption>
     </figure>
   </div>
-<section id="compare" aria-labelledby="compare-title"><div class="compare-head"><div><h3 id="compare-title">Flight comparisons</h3><p>Select Top view and pause the hairpin replay just before a gate. Scrub forward on the shared clock to see how each approach shapes the path to the next gate.</p></div><label class="course-label" for="course">Course
+<section id="compare" aria-labelledby="compare-title">
+<h3 id="compare-title">Flight comparisons</h3>
+<p class="figure-note">These six replays were selected because the pretrained Transformer completed each lap. Here the scratch policies learn thrust and body rates directly. The experiment above uses a different baseline in which both planners share the frozen tracker.</p>
+<div class="compare-head"><div><p>Select Top view and pause the hairpin replay just before a gate. Scrub forward on the shared clock to see how each approach shapes the path to the next gate.</p></div><label class="course-label" for="course">Course
 <select id="course"><optgroup label="Within the reference envelope"><option value="id-019">Hairpin · ID-019</option><option value="id-036">Figure eight · ID-036</option></optgroup><optgroup label="Mild geometry shift"><option value="near-016">Flow · NEAR-016</option><option value="near-018">Chicane · NEAR-018</option></optgroup><optgroup label="Larger geometry shift"><option value="outer-002">Slalom · OUTER-002</option><option value="outer-014" selected>Hairpin · OUTER-014</option></optgroup></select></label></div>
 <div class="comparison">
 <div class="panels">
@@ -63,7 +66,6 @@
 <div class="transport"><button type="button" id="play" disabled>Play both</button><output id="clock" for="timeline">—</output><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" disabled aria-label="Shared flight time in seconds"><select id="speed" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select><button type="button" id="view">Top view</button></div>
 </div><p id="load-status" role="status"></p>
 <noscript><p>Enable JavaScript for paired playback. The hero flight and paper are available above.</p></noscript>
-<p class="figure-note">These six replays were selected because the pretrained Transformer completed each lap. Here the scratch policies learn thrust and body rates directly. The experiment above uses a different baseline in which both planners share the frozen tracker.</p>
 </section>
 </section>
 <section class="paper-section" id="discussion"><h2>What limits a recovery?</h2>
