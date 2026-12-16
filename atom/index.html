@@ -40,7 +40,7 @@
       src="clips/sort_two.mp4" poster="clips/sort_two.poster.jpg" aria-labelledby="commands" aria-describedby="explanation"></video>
   <figcaption>
     <p id="explanation" aria-live="polite">Both requests start with red. On the right, the gripper reaches for yellow instead and carries it to purple, a pairing it saw during training.</p>
-    <p class="clip-note">Paired ManiSkill3 simulations · 20 Hz · <a id="gif" href="clips/sort_two.gif" download>Download GIF</a></p>
+    <p class="clip-note">Paired ManiSkill3 simulations · 20 Hz</p>
   </figcaption>
 </figure>
 
@@ -49,12 +49,12 @@
 </nav>
 <section class="paper-section" id="experiment">
   <h2>Abstract</h2>
-  <p>In <a href="../lestarscream/">LeStarscream</a>, I investigated how a planner could use a learned representation of vehicle dynamics to evaluate alternative motions. In manipulation, the same physical state can support multiple goals. I extended this architecture to study whether a planner could compose familiar motions in response to a new instruction.</p>
-  <p>Atom encodes the instruction and initial scene once per request. A causal Transformer conditions on the resulting intent representation and updated physical and spatial features to predict a motion code at 20 Hz. A separate feedback controller converts each code into arm and gripper commands. This separation allows me to vary the instruction or intervene directly on its representation while holding the initial scene fixed.</p>
+  <p>In <a href="../lestarscream/">LeStarscream</a>, the planner evaluates alternative motions against a fixed racing objective. Manipulation introduces a further ambiguity. The same scene can support several goals, and the instruction determines which one to pursue. I extended the architecture to study whether a planner could compose familiar motions in response to a new instruction.</p>
+  <p>Atom encodes the instruction and initial scene once per request. A causal Transformer conditions on the resulting intent representation and updated physical and spatial features to predict a motion code at 20 Hz. A separate feedback controller converts each code into arm and gripper commands. Holding the scene fixed makes it possible to vary the instruction or intervene directly on its representation.</p>
   <p>Across twelve ManiSkill3 task families, behavioral cloning and reinforcement learning increased terminal success from 65.33% to <strong>85.94% (2,640/3,072)</strong>. In a separate sorting experiment, the policy completed 222 of 256 familiar assignments and 0 of 256 reversed assignments. The policy relied on language to select targets, yet failed to recombine familiar objects and destinations. These results describe one training seed.</p>
 
   <h3>Paired evaluation of instruction following</h3>
-  <p>For each layout, I restored the Panda arm and objects to identical poses and evaluated two instructions. In five task families, the instructions specified different movement styles for the same physical goal. In the remaining seven, they changed the object, destination, route, or sequence. This design separates reaching a common endpoint from satisfying the specific request.</p>
+  <p>Each pair of trials began with identical Panda arm and object poses. In five task families, the two instructions specified different movement styles for the same physical goal. In the remaining seven, they changed the object, destination, route, or sequence. This design separates reaching a common endpoint from satisfying the specific request.</p>
   <table>
     <caption>ManiSkill3 · Paired instruction design</caption>
     <thead><tr><th scope="col">What changes</th><th scope="col">Task families</th><th scope="col">Example contrast</th></tr></thead>
@@ -65,10 +65,10 @@
       <tr><th scope="row">Route or order</th><td>Obstacle route, two-cube sort</td><td>Pass left or right. Place red or yellow first.</td></tr>
     </tbody>
   </table>
-  <p>I generated six phrasings per request, including four that named the targets and two that described them by relative position or distinguishing features. Complete prompts differed across splits but shared vocabulary and grammatical structure. The evaluation measures transfer within this instruction grammar. Generalization to unrestricted language remains open.</p>
+  <p>Each request had six phrasings. Four named the targets and two described them by relative position or distinguishing features. Complete prompts differed across splits but shared vocabulary and grammatical structure. The evaluation therefore measures transfer within this grammar. Generalization to unrestricted language remains open.</p>
   <details>
     <summary>Collection, splits and success criteria</summary>
-    <p>I trained the AtoWM-0.0 architecture on the expanded task-0.1 ManiSkill dataset. The training bank contained 9,216 layouts and 18,432 requests. For each request I collected a clean attempt, a recovery attempt and a more strongly disturbed attempt. Together they supplied 2,995,200 transitions. The development and test sets each had 1,536 layouts, with 128 per family.</p>
+    <p>The expanded task-0.1 ManiSkill dataset used to train AtoWM-0.0 contained 9,216 training layouts and 18,432 requests. Each request contributed three attempts, one clean, one involving recovery, and one under stronger disturbances. Together these attempts supplied 2,995,200 transitions. The development and test sets each contained 1,536 layouts, with 128 per family.</p>
     <p>The arm acts at 20 Hz for 50 steps, or 100 for sorting. Terminal success checks the simulator task at the final step. Strict success also checks the requested pace, lift or clearance on the five style tasks. Paired success requires strict success for both requests from the same layout.</p>
     <p>These are development results from one policy training seed. Five tasks reuse scenes from earlier experiments. I inspected the test results while designing the follow-up language tests. The replays above are fresh, illustrative evaluations of the saved policy in smaller batches. The reported counts come from the archived full evaluation.</p>
   </details>
@@ -77,7 +77,7 @@
 <section class="paper-section" id="atowm">
   <p class="kicker">Representation learning</p>
   <h2>Physical dynamics and instruction grounding in AtoWM</h2>
-  <p>I used different subsets of the demonstrations to learn dynamics and intent. A failed grasp provides a valid transition for learning the consequences of an action, but the resulting state may conflict with the instruction. I therefore trained the physical model on all attempts and supervised instruction-conditioned prediction only with successful demonstrations that matched the requested style.</p>
+  <p>A failed grasp provides a valid example of how the arm responds to a command, even when the resulting state conflicts with the instruction. For that reason, I trained the physical model on all attempts and restricted supervision for instruction-conditioned prediction to successful demonstrations that matched the requested style.</p>
   <figure class="architecture">
     <div class="pathway">
       <div><b>At reset</b><span>Image and instruction</span></div>
@@ -98,31 +98,31 @@
   <p>The first two terms predict the next state from observed history and roll forward on the model’s own predictions. The backward term identifies the preceding state given the action and successor. The inverse term identifies the action between two states. SIGReg discourages the encoder from mapping everything to the same vector.</p>
   <details>
     <summary>Forecast horizon and physical model checks</summary>
-    <p>I used three observations of history and randomly sampled one to five future steps, up to 250 ms. I increased α from zero to one over 27,744 updates. The predictor learned with masked context and noise on its own forecasts. The contrastive terms use temperature 0.1. The inverse loss excludes other actions with cosine similarity above 0.98.</p>
+    <p>Each training example included three past observations and a randomly sampled horizon of one to five steps (up to 250 ms). Over the first 27,744 updates, α increased from zero to one. The predictor trained with masked context and noise on its own forecasts. The contrastive terms use temperature 0.1. The inverse loss excludes other actions with cosine similarity above 0.98.</p>
     <p>On 6,144 sampled test clips, the selected checkpoint reduced five-step latent error by 98.6% relative to repeating the current state and by 95.0% relative to exchanging controls. It retrieved the correct action in 94.6% of inverse queries. The selected checkpoint at step 194,208 had lower five-step error than the last update at 208,080, despite the last update’s lower combined test loss.</p>
   </details>
 
   <h3>Instruction-conditioned prediction of future states</h3>
-  <p>The Vision-Language-Action Adapter (VLAA) reads the initial image and three-sentence request through frozen <a href="https://huggingface.co/HuggingFaceTB/SmolVLM2-256M-Video-Instruct">SmolVLM2-256M</a> features. I learned a mixture of layers 6, 15, 24 and 30. Two visual queries attend to a 4 × 4 grid, and two language queries attend to sentence summaries and the final token. A small network maps their outputs to the intent vector <i>c</i>.</p>
-  <p>I supervised the intent representation through a prediction task. Given the initial state and intent, a predictor estimates the mean μ and log variance ℓ of ten future states sampled at 250 ms intervals over 2.5 s.</p>
+  <p>The Vision-Language-Action Adapter (VLAA) encodes the initial image and three-sentence request with a learned mixture of features from layers 6, 15, 24, and 30 of a frozen <a href="https://huggingface.co/HuggingFaceTB/SmolVLM2-256M-Video-Instruct">SmolVLM2-256M</a>. Two visual queries attend to a 4 × 4 grid, and two language queries attend to sentence summaries and the final token. A small network maps their outputs to the intent vector <i>c</i>.</p>
+  <p>The supervision for <i>c</i> comes from the future states associated with the request. Given the initial state and intent, a predictor estimates the mean μ and log variance ℓ of ten future states sampled at 250 ms intervals over 2.5 s.</p>
   <div class="eq">
     <div>c = VLAA(image<sub>0</sub>, instruction)</div>
     <div>(μ, ℓ) = P(z<sub>0</sub>, c)</div>
     <div>L<sub>intent</sub> = ½ mean<sub>j</sub> [(y<sub>j</sub> − μ<sub>j</sub>)² exp(−ℓ<sub>j</sub>) + ℓ<sub>j</sub>]</div>
   </div>
   <p>Here <i>y</i> contains the standardized coordinates of the observed future states. The variance term allows several ways to fulfill a request while penalizing uninformative uncertainty. The targets are detached, so this loss trains the adapter and future predictor without moving the physical encoder toward the requested outcome.</p>
-  <p>I recomputed future targets after each block of physical encoder training, then froze the selected encoder and completed language training against fixed targets. On eligible test segments, the predictor assigned higher likelihood to the recorded future under the matching instruction than under the alternative in <strong>91.8%</strong> of comparisons. This measure evaluates instruction discrimination before closed-loop execution.</p>
+  <p>As the physical encoder changed during training, so did the targets for language prediction. I recomputed them after each training block, then froze the selected encoder and completed language training against fixed targets. On eligible test segments, the predictor assigned higher likelihood to the recorded future under the matching instruction than under the alternative in <strong>91.8%</strong> of comparisons. This measure evaluates instruction discrimination before closed-loop execution.</p>
 
   <h3>Spatial grounding</h3>
-  <p>To associate a named target with a physical location, I estimated candidate positions from three calibrated views at reset. The grounding head combines the intent vector, a separate embedding of the first sentence, the physical state, and spatial features to weight the default destination and the green and purple markers.</p>
+  <p>Grounding a named target in the scene requires an estimate of its location. Three calibrated views at reset provide candidate positions. The grounding head combines the intent vector, a separate embedding of the first sentence, the physical state, and spatial features to weight the default destination and the green and purple markers.</p>
   <div class="eq">
     <div>p̂ = ∑<sub>i=1</sub><sup>3</sup> softmax(r)<sub>i</sub> p<sub>i</sub></div>
     <div>L<sub>ground</sub> = L<sub>XYZ</sub> + 0.20 L<sub>future</sub> + 0.10 (L<sub>skill</sub> + L<sub>reference</sub>) + 0.25 ∑<sub>k</sub> L<sub>readout,k</sub></div>
   </div>
-  <p>The head predicts a target point p̂ and learns corrections to the intent, physical state and destination token. I trained a linear readout from each of those three representations to recover the requested point. This lets me measure whether the goal remains accessible after compression.</p>
+  <p>The head predicts a target point p̂ and learns corrections to the intent, physical state, and destination token. To test whether the target location remains accessible after compression, I trained a separate linear readout to recover the requested point from each representation.</p>
   <details>
     <summary>Grounding supervision and the six-phrasing test</summary>
-    <p>I trained the grounding head for 6,000 updates. The coordinate terms use smooth L1 on positions scaled by ten. The classification terms supervise the skill and reference slot. The future term uses squared error on nine standardized states at ticks 5 through 45. At reset, sorting supervision identifies the first destination.</p>
+    <p>Training the grounding head took 6,000 updates. The coordinate terms use smooth L1 on positions scaled by ten. The classification terms supervise the skill and reference slot. The future term uses squared error on nine standardized states at ticks 5 through 45. At reset, sorting supervision identifies the first destination.</p>
     <p>Across 640 layouts in the five marker families, the estimated location was closer to the requested candidate in 95.5% of individual choices. Requiring both requests to be correct under all six phrasings reduced that figure to 60.0% of layouts. For sorting, just 17.2% passed this stronger test.</p>
   </details>
 </section>
@@ -131,13 +131,13 @@
   <p class="kicker">Fine-tuning</p>
   <h2>Motion prediction and feedback control</h2>
   <p>The 2.28M-parameter causal Transformer planner predicts a 64-dimensional motion code from the grounded request, a three-step history of states and commands, a clock, and four spatial tokens from each of the initial and current observations. The feedback controller combines the code with the measured hand state to issue three Cartesian motion commands and one gripper command.</p>
-  <p>At the start of the second placement in a sorting trial, I reset the planner’s clock and update the measured state while retaining the original instruction. The policy must infer the remaining assignment from the request and the scene after the first placement.</p>
+  <p>A sorting trial requires two successive placements. The planner starts the second placement with a reset clock and an updated state measurement, but retains the original instruction. It must infer the remaining assignment from that request and the scene after the first placement.</p>
 
   <h3>Predictive pretraining</h3>
-  <p>A privileged teacher encodes the future motion of each demonstration at every control step. Using a joint-embedding predictive architecture (JEPA), I trained the planner to predict the teacher’s code from observations available during execution. Training used 19,812 successful segments and rotated through six instruction phrasings. I selected the checkpoint at 16,200 updates by development-set code error.</p>
+  <p>A privileged teacher encodes the future motion of each demonstration at every control step. Using a joint-embedding predictive architecture (JEPA), I trained the planner to predict the teacher’s code from observations available during execution. Training rotated through six instruction phrasings across 19,812 successful segments. Development-set code error determined the choice of checkpoint at 16,200 updates.</p>
 
   <h3>Behavioral cloning through the frozen controller</h3>
-  <p>A small prediction error can shift gripper closure from one side of contact to the other. To supervise the physical consequences of each prediction, I simulated three steps of hand motion through the frozen controller. The loss penalized position and gripper errors as well as deviations from the teacher code. The planner received recorded visual history without future command labels.</p>
+  <p>A small error in the predicted code can shift gripper closure from one side of contact to the other. Behavioral cloning therefore extends supervision into the physical trajectory. Over three simulated steps through the frozen controller, the loss penalizes errors in hand position and gripper response alongside deviations from the teacher code. The planner receives recorded visual history without future command labels.</p>
   <details>
     <summary>Three-step imitation objective</summary>
     <div class="eq">L<sub>BC</sub> = mean<sub>t</sub> [√(1 + ‖e<sub>t</sub> / 0.005‖²) − 1 + 0.35 (g<sub>t</sub> / 0.018)² + 100 L<sub>code,t</sub>]</div>
@@ -145,8 +145,8 @@
   </details>
 
   <h3>Closed-loop reinforcement learning</h3>
-  <p>I then updated the planner with proximal policy optimization (PPO) in ManiSkill3. The physical encoder, language adapter, spatial network and feedback controller stayed frozen. The planner could adjust how it used those representations after seeing the consequences of its own movements.</p>
-  <p>I ran two batches of 192 simulated episodes per family. Rewards reflected approach, grasp, progress toward the destination and task success. A final bonus required both success and the requested style. The results below use the corrected run, which measures pace from hand travel in all three dimensions.</p>
+  <p>Behavioral cloning uses recorded observations. In closed-loop training, the planner observes the consequences of its own motion predictions. I used proximal policy optimization (PPO) in ManiSkill3 to update the planner while keeping the physical encoder, language adapter, spatial network, and feedback controller frozen.</p>
+  <p>Each family contributed two batches of 192 simulated episodes. Rewards reflected approach, grasp, progress toward the destination and task success. A final bonus required both success and the requested style. The results below use the corrected run, which measures pace from hand travel in all three dimensions.</p>
   <details>
     <summary>Controller isolation and compute</summary>
     <p>To isolate feedback control, I replaced the planner’s predictions with codes extracted from expert motions. Across the twelve families the controller completed 2,931/3,072 requests (95.41%) with this privileged information.</p>
@@ -208,7 +208,7 @@
 <section class="paper-section" id="language">
   <p class="kicker">Interventions</p>
   <h2>Dependence on the learned intent representation</h2>
-  <p>I exchanged individual inputs between paired instructions while holding the initial scene and model parameters fixed. I scored each trajectory against the original request to measure how strongly the trained policy relied on each input.</p>
+  <p>To measure the policy’s dependence on individual inputs, I exchanged them one at a time between paired instructions. The scene and model parameters remained fixed, and each trajectory was scored against the original request.</p>
   <figure class="chart interventions">
     <h3>Five families with two colored destinations</h3>
     <div class="bar"><span>Original request</span><span class="track"><i style="width:87.97%"></i></span><b>87.97%</b><small>1,126 / 1,280</small></div>
@@ -224,7 +224,7 @@
 <section class="paper-section" id="sorting">
   <p class="kicker">Generalization</p>
   <h2>Generalization to unseen object–destination assignments</h2>
-  <p>In every sorting demonstration, the arm placed the red cube on green and the yellow cube on purple. I varied the placement order during training. At evaluation, I exchanged the two pad names in the instruction while preserving the requested object order. This intervention required a new assignment of familiar objects to familiar destinations.</p>
+  <p>Across both placement orders, the sorting demonstrations always paired the red cube with green and the yellow cube with purple. At evaluation, I exchanged the two pad names while preserving the requested object order. The revised instruction required a combination of familiar objects and destinations absent from the demonstrations.</p>
   <table>
     <caption>Ordered sorting · 256 requests per condition</caption>
     <thead><tr><th scope="col">Instruction</th><th scope="col">First pad<br>identified</th><th scope="col">First cube<br>approached</th><th scope="col">Both placements<br>in order</th></tr></thead>
@@ -238,10 +238,10 @@
   <p>With reversed assignments and named instructions, the gripper was closest to the requested pad at step 37 in 239 of 256 trials. In all 256 trajectories, the nearest cube and pad still formed a familiar pair. A waypoint expert completed all 256 reversed assignments, establishing their physical feasibility.</p>
   <p>In the <a href="#replays">paired replay</a>, both instructions specify the red cube first. When the destination changes to purple, the arm selects yellow, preserving the pairing observed during training.</p>
   <p>The training layouts confounded color pairing with same-side motion. Either strategy could account for the observed errors. To distinguish them, I would vary object side, pad side, assignment, and order independently. Evaluating both assignments in both orders from each reset would allow separate estimates of source selection, destination accuracy conditional on correct source selection, and full-sequence success.</p>
-  <p class="links"><a href="results.json" download>Download evaluation results (JSON)</a><a href="../lestarscream/">LeStarscream research report</a></p>
+  <p class="links"><a href="../lestarscream/">LeStarscream research report</a></p>
 </section>
 </main>
 <footer class="foot"><div class="wrap"><a href="../">Research index</a><a href="#top">Back to top</a></div></footer>
-<script src="atom.js" defer></script>
+<script src="atom.js?v=2" defer></script>
 </body>
 </html>

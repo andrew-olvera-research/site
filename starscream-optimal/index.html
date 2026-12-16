@@ -40,13 +40,13 @@
     </div>
     <figcaption id="pair-note" aria-live="polite"></figcaption>
   </figure>
-  <p class="figure-note">Each sector runs between successive gate crossings. The approach runs from reset to Gate 1. The lap clock starts there and stops on the return through Gate 1. <a href="split-s-v3.1.csv" download>Download all 400 runs (CSV)</a>.</p>
+  <p class="figure-note">Each sector spans two successive gate crossings. The approach begins at reset and ends at Gate 1, where the lap clock starts. Timing stops on the return through Gate 1.</p>
 </section>
 
 <section class="paper-section" id="results">
   <h2>Sensitivity to initial position and approach time</h2>
-  <p>I sampled thrust and drag multipliers independently within ±5% and ±20%, respectively, and held them fixed throughout each flight. At 130 Hz, a five-step actuation delay separated command generation from execution by 38.5 ms. Both policies experienced the same perturbations in each pair.</p>
-  <p>I ran one set of 50 trials from a fixed local start and another from 50 positions taken from <a href="https://doi.org/10.5061/dryad.3tx95x6md">Song et al.’s flight logs</a>. I used my own vehicle model and randomization ranges for both. Only the starting positions in the second set came from the published trials.</p>
+  <p>Each pair of flights shared the same independently sampled thrust and drag multipliers, drawn within ±5% and ±20%, respectively. Both multipliers remained fixed throughout the flight. At 130 Hz, a five-step actuation delay separated command generation from execution by 38.5 ms.</p>
+  <p>To test how much the fixed start influenced the result, I repeated the 50-trial comparison from 50 positions drawn from <a href="https://doi.org/10.5061/dryad.3tx95x6md">Song et al.’s flight logs</a>. Only the initial positions came from the published trials. The vehicle model and randomization ranges remained unchanged.</p>
   <table class="results">
     <caption>Split-S v3.1 · Clean finishes and mean lap time</caption>
     <thead>
@@ -63,17 +63,17 @@
   <p class="figure-note">Clean finishes require all eight crossings in order without failure within 20 s. Each row averages only that policy’s clean laps. The replay compares the first two rows and averages only the trials both finished cleanly.</p>
   <p>Across the <strong>42</strong> published starts from which both policies finished cleanly, the pretrained policy recorded a faster lap in every pair. Its mean advantage of 0.584 s excluded the approach to Gate 1. Including that approach, which took an additional 1.345 s on average, the pretrained policy finished <strong>0.760 s later</strong> on average from reset.</p>
   <p>Selecting checkpoints by completion on the published starts favored the pretrained policy at 245 million racing steps and the baseline at 268.4 million. I used the faster final baseline at 300 million steps for the lap-time comparison. The earlier baseline completed one additional published start cleanly.</p>
-  <p>I used Split-S for both training and checkpoint selection. Each set of 50 trials included one flight with mean actions and 49 with sampled actions. The two pipelines differed in planner capacity, starting-state sampling, and training schedule. With one training seed, the comparison leaves the individual contribution of predictive pretraining unresolved.</p>
+  <p>Split-S served as the course for both training and checkpoint selection. Each set of 50 trials included one flight with mean actions and 49 with sampled actions. The two pipelines differed in planner capacity, starting-state sampling, and training schedule. With one training seed, the comparison leaves the individual contribution of predictive pretraining unresolved.</p>
 </section>
 
 <section class="paper-section" id="objectives">
   <h2>Trajectory generation and policy training</h2>
-  <p>The original <a href="../starscream/">Starscream</a> used demonstrations from model predictive contouring control. Here I initialized trajectory optimization with a minimum-time search and solved for 24 feasible references under delayed actuation. All shared a 5.762 s lap schedule. I used 16 for training and reserved eight for evaluation on the same course.</p>
+  <p>The original <a href="../starscream/">Starscream</a> used demonstrations from model predictive contouring control. For Split-S, I initialized trajectory optimization with a minimum-time search and solved for 24 feasible references under delayed actuation. All shared a 5.762 s lap schedule. Of these, 16 supplied training examples and eight served as evaluation references on the same course.</p>
   <h3>Reference-conditioned feedback control</h3>
-  <p>A privileged encoder maps the next 0.4 s of reference motion to a 128-dimensional code. The feedback controller conditions collective thrust and body rates on this code and the vehicle state. I supervised the controller through deviations from the reference trajectory without expert command labels.</p>
+  <p>A privileged encoder maps the next 0.4 s of reference motion to a 128-dimensional code. The feedback controller uses the code and vehicle state to generate collective thrust and body rates. Deviations from the reference trajectory supply the training signal without requiring expert command labels.</p>
   <details>
     <summary>Controller and tracking objectives</summary>
-    <p>I projected position and velocity errors onto the gate plane to obtain the magnitudes <i>e</i><sub>p</sub> and <i>e</i><sub>v</sub>. The tracking objective combines a narrow scale for precise crossings with a broader scale for recovery from larger deviations.</p>
+    <p>Projecting position and velocity errors onto the gate plane gives the magnitudes <i>e</i><sub>p</sub> and <i>e</i><sub>v</sub>. The tracking objective combines a narrow scale for precise crossings with a broader scale for recovery from larger deviations.</p>
     <div class="eq">
       <div>ρ(e, s) = 1 − 1 / √(1 + (e/s)²)</div>
       <div>B(e, a, b) = 0.6 ρ(e, a) + 0.4 ρ(e, b)</div>
@@ -81,7 +81,7 @@
     </div>
     <p>Position is in metres and velocity in metres per second. Behavioral cloning combines the mean gate cost over the first 26 ticks, its mean at ticks 13 and 26, and a physical loss over 52 ticks.</p>
     <div class="eq">L<sub>controller</sub> = 0.8 (0.55 C̄<sub>1…26</sub> + 0.45 C̄<sub>13,26</sub>) + 0.2 L<sub>physical</sub></div>
-    <p>I then used proximal policy optimization (PPO) to refine the controller from different points along each reference. With <i>H</i> ticks left at the start of the rollout, the tracking reward was</p>
+    <p>The next stage refines the controller with proximal policy optimization (PPO) from different points along each reference. For a rollout beginning with <i>H</i> ticks remaining, the tracking reward is</p>
     <div class="eq">
       <div>r<sub>track</sub> = r<sub>event</sub> − w<sub>H</sub> (C<sub>gate</sub> + 0.5 C<sub>broad</sub>)</div>
       <div>w<sub>H</sub> = 0.3 (1 − 0.995<sup>64</sup>) / (1 − 0.995<sup>H</sup>)</div>
@@ -89,21 +89,21 @@
     <p>The event reward encourages progress, valid crossings, and a clean finish while penalizing misses and failures. The broader tracking cost measures three-dimensional position, velocity, attitude, and angular velocity errors.</p>
   </details>
   <h3>Predicting solver motion from onboard observations</h3>
-  <p>I pretrained the planner with a joint-embedding predictive architecture (JEPA) to predict the privileged encoder’s code from the vehicle state and upcoming gates. This removes the need for a reference trajectory or solver clock during racing.</p>
+  <p>During racing, the planner has access to the vehicle state and upcoming gates, but the solver trajectory and its clock are unavailable. A joint-embedding predictive architecture (JEPA) trains the planner to predict the privileged encoder’s code from those onboard observations.</p>
   <div class="eq">L<sub>code</sub> = (1 / 128) ∑<sub>i=1</sub><sup>128</sup> | ẑ<sub>i</sub> − z<sub>i</sub> |</div>
-  <p>On 256 reserved examples, the predicted and teacher codes had a mean absolute error of 0.0046 and a cosine similarity of 0.9992. I then trained the planner through the frozen controller to match the resulting physical motion.</p>
+  <p>Across 256 reserved examples, predicted and teacher codes had a mean absolute error of 0.0046 and a cosine similarity of 0.9992. To align the resulting physical motion with the reference, I then trained the planner through the frozen controller.</p>
   <details>
     <summary>Physical rollout loss</summary>
-    <p>At each tick I measured position, velocity, attitude, body-rate and rotor-speed errors, in that order. Each error <i>q</i><sub>j</sub> is divided by its tolerance before applying a smooth penalty that grows approximately linearly for large errors.</p>
+    <p>At each tick, the loss tracks errors in position, velocity, attitude, body rates, and rotor speeds, in that order. Each error <i>q</i><sub>j</sub> is divided by its tolerance before applying a smooth penalty that grows approximately linearly for large errors.</p>
     <div class="eq">ℓ<sub>t</sub> = ∑<sub>j=1</sub><sup>5</sup> w<sub>j</sub> (√(1 + (q<sub>j,t</sub> / s<sub>j</sub>)²) − 1)</div>
     <p>The weights are (0.30, 0.20, 0.20, 0.15, 0.15). The scales are 0.05 m, 1 m/s, 0.15 for the attitude chord 2 sin(θ/2), 1 rad/s and 150 rad/s for root-mean-square rotor error. For a complete 52-tick window, with ℓ̄<sub>n</sub> the mean over the first <i>n</i> ticks,</p>
     <div class="eq">L<sub>physical</sub> = (0.2 ℓ̄<sub>13</sub> + 0.3 ℓ̄<sub>26</sub> + 0.5 ℓ̄<sub>52</sub> + 0.1 ℓ<sub>52</sub>) / 1.1</div>
   </details>
   <h3>Progress and elapsed-time objectives</h3>
-  <p>During racing PPO, I froze the pretrained feedback controller and optimized the planner. The baseline learned planning and control jointly from random initialization. Both pipelines initially used the <a href="https://arxiv.org/html/2606.27348v1#A1">Green progress reward</a>, which rewards reductions in distance to the active gate and favors crossings near its center.</p>
+  <p>Racing PPO updates only the planner in the pretrained system, leaving the feedback controller frozen. The baseline learned planning and control jointly from random initialization. Both pipelines initially used the <a href="https://arxiv.org/html/2606.27348v1#A1">Green progress reward</a>, which rewards reductions in distance to the active gate and favors crossings near its center.</p>
   <div class="eq">r<sub>Green</sub> = Δd + G (1 − e / h) − 4F − P<sub>ω</sub> − P<sub>u</sub></div>
   <p>Here Δ<i>d</i> is the distance gained toward the current gate in one tick. <i>G</i> marks a valid crossing and <i>F</i> a failure. The crossing offset <i>e</i> is measured from the gate center and <i>h</i> is half the gate width.</p>
-  <p>A center-crossing preference can penalize trajectories that enter a gate off-center to shorten the next turn. I evaluated a second objective, D, that assigns equal reward to every valid crossing and penalizes elapsed time at four units per second from reset, including the approach.</p>
+  <p>A center-crossing preference can penalize trajectories that enter a gate off-center to shorten the next turn. The alternative objective, D, assigns equal reward to every valid crossing and penalizes elapsed time at four units per second from reset, including the approach.</p>
   <div class="eq">r<sub>D</sub> = 2G − 4Δt − F (4 + C<sub>tail</sub>) − P<sub>ω</sub> − P<sub>u</sub></div>
   <p>Both rewards penalize roll and pitch rates and abrupt changes in issued commands. The timed reward also charges for the remaining time up to six seconds if a flight fails early.</p>
   <details>
@@ -115,7 +115,7 @@
     </div>
     <p>Rates are in rad/s. Each δ is the issued command minus its previous 6 Hz low-pass reference, divided by the command limit. The weight is 0.0001 for thrust and 0.0002 for each body rate. The tick duration Δ<i>t</i> is 1/130 s, γ is 0.9969123655 and <i>m</i> counts the ticks remaining after failure up to six seconds, with a minimum of zero.</p>
   </details>
-  <p>After 25 million additional steps under D, local lap time fell from 5.434 s to 5.385 s, but clean finishes from the published positions fell from 43 to 40. I kept the original progress checkpoint.</p>
+  <p>After 25 million additional steps under D, mean local lap time fell from 5.434 s to 5.385 s, but clean finishes from the published positions fell from 43 to 40. Given that trade-off, I retained the original progress checkpoint.</p>
 </section>
 
 <section id="compare" aria-labelledby="compare-title" data-course="Split-S" data-directory="flights">

@@ -22,7 +22,6 @@
     player.pause();
     player.poster = 'clips/' + name + '.poster.jpg';
     player.src = 'clips/' + name + '.mp4';
-    get('gif').href = 'clips/' + name + '.gif';
     get('commands').children[0].textContent = left;
     get('commands').children[1].textContent = right;
     get('explanation').textContent = note;

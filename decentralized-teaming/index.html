@@ -20,12 +20,12 @@
   <header class="article-head">
     <p class="kicker">Collective perception · Multi-agent systems</p>
     <h1>Decentralized Multi-Agent Teaming</h1>
-    <p class="lead">I studied the effect of limited communication on collective perception and search in two simulated quadrotor teams. In a four-aircraft task, sharing observations at 64 kb/s reduced median fleet travel by 65.3% across three matched fields. In a ten-aircraft urban search, I measured the delay between local observations and their availability to a central coordinator.</p>
+    <p class="lead">I studied how limited communication affects collective perception and search in two simulated quadrotor teams. In a four-aircraft task, sharing observations at 64 kb/s reduced median fleet travel by 65.3% across three matched fields. A ten-aircraft urban search extended the study to the delay between local observations and their availability to a central coordinator.</p>
   </header>
 
   <section class="paper-section" id="replay">
     <h2>Urban search under delayed communication</h2>
-    <p>Ten simulated quadrotors searched a 1 km² urban environment containing 16 synthetic survivor locations. I recorded when each map cell first became visible to the fleet and when the corresponding observation reached the ground station. The difference measures how far the shared map lags behind local coverage.</p>
+    <p>Ten simulated quadrotors searched a 1 km² urban environment containing 16 synthetic survivor locations. Each cell in the map has two timestamps, one for the fleet’s first observation and one for its arrival at the ground station. Their difference measures how far the shared map lags behind local coverage.</p>
     <figure>
       <div class="viewer">
         <div class="city-bar settings" id="city-settings" hidden>
@@ -88,7 +88,7 @@
         <tr><th scope="row">All 10,000 cells received</th><td>440 s</td><td>455 s</td></tr>
         <tr><th scope="row">All ten aircraft landed</th><td>622.0 s</td><td>645.2 s</td></tr>
       </tbody></table></div>
-    <p class="figure-note">I evaluated each planner once on the same map with the same observation seed and network settings. The next-best-view planner made 473 viewpoint decisions and the potential-field planner made 525. The observed differences describe this paired scenario. Estimating their consistency requires repeated trials across maps and network conditions.</p>
+    <p class="figure-note">Both planners ran once on the same map with identical observation seeds and network settings. The next-best-view planner made 473 viewpoint decisions and the potential-field planner made 525. Establishing whether these differences persist requires repeated trials across maps and network conditions.</p>
     <details>
       <summary>Flight simulation and localization</summary>
       <p>Both fleet runs used Flightmare dynamics and compiled PX4 controllers at 250 Hz. Guidance used simulated attitude and velocity, with 0.015 m of position noise per axis (standard deviation) and a 0.01 m vertical bias. Minimum sampled separation was 9.00 m in each run, with zero recorded building contacts.</p>
@@ -104,9 +104,9 @@
 
   <section class="paper-section" id="arena">
     <h2>Collective perception under bandwidth constraints</h2>
-    <p>To isolate the effect of communication on decentralized decisions, I removed the ground station and assigned four simulated quadrotors a common estimation task. Each aircraft had to identify the majority color of a 400-tile floor. A valid decision required observations of 201 distinct tiles of the same color before returning home.</p>
+    <p>In the urban search, the ground station assigns sectors and aggregates observations. To isolate the role of communication when each aircraft must reach its own decision, I removed the ground station and gave four simulated quadrotors a common task. Each had to identify the majority color of a 400-tile floor and observe or receive evidence of 201 distinct tiles of that color before returning home.</p>
     <p>Each aircraft maintained a local set of observed tile identities. A relayed observation could replace a physical inspection by the recipient, and repeated transmissions of the same observation counted only once toward its decision.</p>
-    <p>I compared independent exploration with three bandwidth limits and scheduled a network partition from 75 to 100 s. Aircraft could continue observing and communicating within their own group. <strong>The 8 kb/s results are preliminary.</strong> Packets crossed the scheduled partition in two runs included in that row.</p>
+    <p>The experiment compared independent exploration with three bandwidth limits. A scheduled network partition from 75 to 100 s allowed aircraft to continue observing and sharing evidence within their own group. <strong>The 8 kb/s results are preliminary.</strong> Packets crossed the scheduled partition in two runs included in that row.</p>
     <div class="table-wrap"><table class="arena-data">
       <caption>Distance-and-novelty planner · Medians across three matched fields per condition</caption>
       <thead><tr><th scope="col">Sharing</th><th scope="col">Inspections</th><th scope="col">Fleet distance</th><th scope="col">Last landing</th></tr></thead>
@@ -118,13 +118,13 @@
       </tbody>
     </table></div>
     <p>At 64 kb/s, sharing reduced median fleet distance by 65.3% relative to independent exploration, from 2,752 to 956 m. Increasing bandwidth to 512 kb/s produced the same median distance and landing time across these three fields.</p>
-    <p class="figure-note">Across both planners, all 24 simulated flights ended with correct votes and landings. Four flights at 8 kb/s violated the scheduled partition, including the two retained in the reported medians. The other 20 flights and all 60 separate planar trials passed their checks. <a href="data/metrics.csv">Trial data (CSV)</a></p>
+    <p class="figure-note">Across both planners, all 24 simulated flights ended with correct votes and landings. Four flights at 8 kb/s violated the scheduled partition, including the two retained in the reported medians. The other 20 flights and all 60 separate planar trials passed their checks.</p>
   </section>
 
   <section class="paper-section" id="response">
     <h2>Limitations and future work</h2>
     <p>These experiments measure the value of an observation in two ways. A shared tile can eliminate a redundant inspection by another aircraft. In the urban search, an observation can update an aircraft’s local plan well before it reaches the coordinator. The next question is how an aircraft should prioritize transmissions when contact is intermittent.</p>
-    <p>I would compare transmission policies under matched communication budgets, measuring redundant travel, reporting delay, and the age of the ground station’s map. The urban simulation assumes synthetic target locations. Evaluating a complete search and rescue system would also require visual detection and verification, including measurements of missed and false reports.</p>
+    <p>A comparison of transmission policies under matched communication budgets could measure redundant travel, reporting delay, and the age of the ground station’s map. The urban simulation assumes synthetic target locations. Evaluating a complete search and rescue system would also require visual detection and verification, including measurements of missed and false reports.</p>
   </section>
 </main>
 <footer class="foot"><div class="wrap"><a href="../#ongoing">All ongoing work</a><a href="#top">Back to top</a></div></footer>
